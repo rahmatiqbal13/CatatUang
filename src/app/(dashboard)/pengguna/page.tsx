@@ -13,7 +13,7 @@ export default async function PenggunaPage() {
   const { data: myProfile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
   if (myProfile?.role !== 'super_admin') redirect('/dashboard')
 
-  const { data: profiles } = await supabase.from('profiles').select('*').order('created_at', { ascending: true })
+  const { data: profiles } = await supabase.from('profiles').select('*').order('created_at', { ascending: true }).throwOnError()
 
   return <PenggunaClient profiles={(profiles || []) as Profile[]} currentUserId={user.id} />
 }

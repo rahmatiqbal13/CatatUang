@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { localIsoDate } from '@/lib/formatters'
 import { pdf } from '@react-pdf/renderer'
 import { Button } from '@/components/ui/button'
 import { FileText, Loader2 } from 'lucide-react'
@@ -51,7 +52,7 @@ export default function PDFExportButton({
             namaDirektorat={namaDirektorat}
           />
         )
-        filename = `Laporan_${selectedDana.nama_dana.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 7)}.pdf`
+        filename = `Laporan_${selectedDana.nama_dana.replace(/\s+/g, '_')}_${localIsoDate().slice(0, 7)}.pdf`
       } else {
         doc = (
           <LaporanGlobalPDF
@@ -66,7 +67,7 @@ export default function PDFExportButton({
             namaDirektorat={namaDirektorat}
           />
         )
-        filename = `Laporan_Keuangan_${new Date().toISOString().slice(0, 7)}.pdf`
+        filename = `Laporan_Keuangan_${localIsoDate().slice(0, 7)}.pdf`
       }
 
       const blob = await pdf(doc).toBlob()

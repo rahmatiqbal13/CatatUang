@@ -26,9 +26,16 @@ export function formatTanggalShort(date: string | Date): string {
   }).format(new Date(date))
 }
 
+/** YYYY-MM-DD in the user's local time zone (toISOString() is UTC, a day behind in WIB before 07:00). */
+export function localIsoDate(date: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
 export function formatTanggalInput(date: string | Date): string {
-  const d = new Date(date)
-  return d.toISOString().split('T')[0]
+  // A bare YYYY-MM-DD is already a calendar date; don't shift it through a time zone.
+  if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)) return date
+  return localIsoDate(new Date(date))
 }
 
 export function formatPersen(value: number, total: number): string {

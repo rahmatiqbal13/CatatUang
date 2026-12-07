@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { formatRupiah, formatTanggal, terbilangRupiah } from '@/lib/formatters'
+import { formatRupiah, formatTanggal, terbilangRupiah, localIsoDate } from '@/lib/formatters'
 import { handleSupabaseError } from '@/lib/error-handler'
 import { generateNomor } from '@/lib/nomorDokumen'
 import type { BuktiUang, JenisBuktiUang } from '@/lib/types'
@@ -41,7 +41,7 @@ const emptyForm: FormData = {
 }
 
 function todayIso() {
-  return new Date().toISOString().split('T')[0]
+  return localIsoDate()
 }
 
 export function BuktiUangClient({ buktiList }: Props) {

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { localIsoDate } from './formatters'
 
 /**
  * Zod validation schemas untuk form validation
@@ -19,8 +20,9 @@ const danaMasukBaseSchema = z.object({
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal harus YYYY-MM-DD')
     .refine((val) => {
-      const date = new Date(val)
-      return !isNaN(date.getTime()) && date <= new Date()
+      // Compare calendar dates as strings: new Date('YYYY-MM-DD') is UTC midnight, which is
+      // 07:00 WIB, so "today" would count as the future between 00:00 and 07:00.
+      return !isNaN(new Date(val).getTime()) && val <= localIsoDate()
     }, 'Tanggal tidak valid atau di masa depan'),
   sumber: z
     .string()

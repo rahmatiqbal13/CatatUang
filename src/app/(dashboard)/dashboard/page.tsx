@@ -22,10 +22,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const bukuId = currentBuku?.id ?? -1
 
   const [{ data: danaList }, { data: pengeluaranList }, { data: pemasukanList }, { data: namaSetting }] = await Promise.all([
-    supabase.from('dana_masuk').select('*').eq('buku_id', bukuId).order('created_at', { ascending: false }),
+    supabase.from('dana_masuk').select('*').eq('buku_id', bukuId).order('created_at', { ascending: false }).throwOnError(),
     fetchAll((from, to) => supabase.from('pengeluaran').select('*, dana_masuk!inner(buku_id)').eq('dana_masuk.buku_id', bukuId).order('tanggal', { ascending: false }).order('id').range(from, to)),
     fetchAll((from, to) => supabase.from('pemasukan').select('*, dana_masuk!inner(buku_id)').eq('dana_masuk.buku_id', bukuId).order('tanggal', { ascending: false }).order('id').range(from, to)),
-    supabase.from('settings').select('value').eq('key', 'nama_direktorat').maybeSingle(),
+    supabase.from('settings').select('value').eq('key', 'nama_direktorat').maybeSingle().throwOnError(),
   ])
 
   const pemasukans = (pemasukanList || []) as Pemasukan[]

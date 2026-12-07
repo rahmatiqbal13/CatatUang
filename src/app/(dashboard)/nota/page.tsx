@@ -9,7 +9,7 @@ export default async function NotaPage() {
   const supabase = await createClient()
   const [{ data: notaList }, { data: tokoList }] = await Promise.all([
     fetchAll((from, to) => supabase.from('nota').select('*').order('tanggal', { ascending: false }).order('id', { ascending: false }).range(from, to)),
-    supabase.from('toko').select('*').order('nama'),
+    supabase.from('toko').select('*').order('nama').throwOnError(),
   ])
 
   return <NotaClient notaList={(notaList || []) as Nota[]} tokoList={(tokoList || []) as Toko[]} />

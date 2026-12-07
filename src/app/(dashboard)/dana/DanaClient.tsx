@@ -130,6 +130,15 @@ export function DanaClient({ danaList, pengeluaranList, sumberList, bukuId, buku
       setOpenDelete(false)
       return
     }
+    // Deleting would set peminjaman.dana_id to NULL (ON DELETE SET NULL) and detach those loans.
+    const { count, error: countError } = await supabase
+      .from('peminjaman').select('id', { count: 'exact', head: true }).eq('dana_id', deleteTarget.id)
+    if (countError) { toast.error(handleSupabaseError(countError)); return }
+    if (count) {
+      toast.error(`Dana tidak dapat dihapus karena memiliki ${count} peminjaman terkait`)
+      setOpenDelete(false)
+      return
+    }
     await deleteDana(
       async () => { const { error } = await supabase.from('dana_masuk').delete().eq('id', deleteTarget.id); if (error) throw error },
       { onSuccess: () => { toast.success('Dana dihapus'); setOpenDelete(false); setDeleteTarget(null); router.refresh() }, onError: (e) => toast.error(handleSupabaseError(e)) }

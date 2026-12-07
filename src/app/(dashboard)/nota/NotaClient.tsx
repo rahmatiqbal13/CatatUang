@@ -6,7 +6,7 @@ import { Plus, Pencil, Trash2, Printer, Search, Store, X, Loader2 } from 'lucide
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { handleSupabaseError } from '@/lib/error-handler'
-import { formatRupiah } from '@/lib/formatters'
+import { formatRupiah, localIsoDate } from '@/lib/formatters'
 import { METODE_BAYAR, SATUAN, generateNomorNota, subtotalItems } from '@/lib/nota'
 import { useUserProfile } from '@/hooks/use-user-profile'
 import type { Nota, NotaItem, Toko } from '@/lib/types'
@@ -20,7 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 type Props = { notaList: Nota[]; tokoList: Toko[] }
 
-const todayIso = () => new Date().toISOString().split('T')[0]
+const todayIso = () => localIsoDate()
 const labelCls = 'mb-[7px] block text-[12.5px] font-semibold'
 
 type ItemDraft = { nama: string; satuan: string; qty: string; harga: string }

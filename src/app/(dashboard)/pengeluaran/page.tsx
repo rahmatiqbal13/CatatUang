@@ -14,9 +14,9 @@ export default async function PengeluaranPage({ searchParams }: { searchParams: 
 
   const [{ data: pengeluaranList }, { data: danaList }, { data: kategoriList }, { data: jabatanSetting }] = await Promise.all([
     fetchAll((from, to) => supabase.from('pengeluaran').select('*, dana_masuk!inner(buku_id)').eq('dana_masuk.buku_id', bukuId).order('tanggal', { ascending: false }).order('id').range(from, to)),
-    supabase.from('dana_masuk').select('id, nama_dana').eq('buku_id', bukuId).order('nama_dana'),
-    supabase.from('kategori').select('*').order('nama'),
-    supabase.from('settings').select('value').eq('key', 'pihak_pertama_jabatan').maybeSingle(),
+    supabase.from('dana_masuk').select('id, nama_dana').eq('buku_id', bukuId).order('nama_dana').throwOnError(),
+    supabase.from('kategori').select('*').order('nama').throwOnError(),
+    supabase.from('settings').select('value').eq('key', 'pihak_pertama_jabatan').maybeSingle().throwOnError(),
   ])
 
   return (

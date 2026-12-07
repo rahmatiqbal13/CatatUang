@@ -1,5 +1,5 @@
 import * as XLSX from 'xlsx'
-import { formatRupiah, formatTanggal } from '@/lib/formatters'
+import { formatRupiah, formatTanggal, localIsoDate } from '@/lib/formatters'
 import type { DanaMasukWithSaldo, Pengeluaran } from '@/lib/types'
 
 /**
@@ -227,7 +227,7 @@ function calculateColumnWidths<T extends Record<string, unknown>>(data: T[]): { 
  * Format date untuk filename
  */
 function formatDateForFile(date: Date): string {
-  return date.toISOString().split('T')[0]
+  return localIsoDate(date)
 }
 
 /**

@@ -12,11 +12,17 @@ export default async function PeminjamanPage({ searchParams }: { searchParams: P
   const { current: currentBuku } = await resolveBuku(supabase, bukuParam)
   const bukuId = currentBuku?.id ?? -1
 
-  const [{ data: peminjamanList }, { data: danaList }, { data: settings }] = await Promise.all([
-    fetchAll((from, to) => supabase.from('peminjaman').select('*, dana_masuk!inner(buku_id)').eq('dana_masuk.buku_id', bukuId).order('tanggal', { ascending: false }).order('id').range(from, to)),
-    supabase.from('dana_masuk').select('id, nama_dana').eq('buku_id', bukuId).order('nama_dana'),
-    supabase.from('settings').select('key, value'),
+  const [{ data: danaList }, { data: settings }] = await Promise.all([
+    supabase.from('dana_masuk').select('id, nama_dana').eq('buku_id', bukuId).order('nama_dana').throwOnError(),
+    supabase.from('settings').select('key, value').throwOnError(),
   ])
+
+  // Loans of this book's wallets, plus loans whose wallet was deleted (dana_id set to NULL):
+  // an inner join would hide those for good, so show them here to be re-linked via Edit.
+  const danaIds = (danaList || []).map(d => d.id)
+  const scope = danaIds.length ? `dana_id.in.(${danaIds.join(',')}),dana_id.is.null` : 'dana_id.is.null'
+  const { data: peminjamanList } = await fetchAll((from, to) =>
+    supabase.from('peminjaman').select('*').or(scope).order('tanggal', { ascending: false }).order('id').range(from, to))
 
   const settingsMap = Object.fromEntries((settings || []).map(s => [s.key, s.value || '']))
 
