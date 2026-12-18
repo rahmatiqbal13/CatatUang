@@ -1,6 +1,6 @@
 -- =============================================================
 -- BUAT AKUN ADMIN — Alternatif via SQL Editor
--- Jalankan di Supabase SQL Editor SETELAH schema.sql berhasil
+-- Jalankan di Supabase SQL Editor SETELAH semua file di supabase/README.md
 --
 -- CATATAN: Cara yang lebih mudah adalah lewat API route.
 -- Lihat instruksi di bawah.
@@ -47,7 +47,15 @@ VALUES (
   ''
 );
 
--- Langkah 3: Verifikasi
+-- Langkah 3: Profil super_admin (tanpa ini akun tidak punya role dan tidak bisa
+-- menyetujui pengeluaran atau membuka halaman Pengguna). Butuh profiles_and_rls.sql.
+INSERT INTO public.profiles (id, nama, role, is_active)
+SELECT id, 'Administrator', 'super_admin', true
+FROM auth.users
+WHERE email = 'admin@direktorat.ac.id'
+ON CONFLICT (id) DO UPDATE SET role = 'super_admin', is_active = true;
+
+-- Langkah 4: Verifikasi
 SELECT id, email, created_at, email_confirmed_at
 FROM auth.users
 WHERE email = 'admin@direktorat.ac.id';

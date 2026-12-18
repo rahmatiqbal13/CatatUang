@@ -2,11 +2,7 @@
 -- KEUANGAN DIREKTORAT — Database Schema
 -- Jalankan file ini di Supabase SQL Editor
 --
--- Skema dasar ini dilanjutkan oleh (jalankan berurutan setelah ini):
---   1. fix_rls_policies.sql
---   2. profiles_and_rls.sql   — tabel profiles + fix rekursi RLS
---   3. migrate_buku_pemasukan.sql — buku, pemasukan, dana_masuk.buku_id
---   4. migrate_peminjaman.sql — tabel peminjaman
+-- Ini file PERTAMA. Urutan lengkap file berikutnya: lihat supabase/README.md
 -- =============================================================
 
 -- ─────────────────────────────────────────
@@ -44,7 +40,13 @@ CREATE TABLE IF NOT EXISTS public.dana_masuk (
 -- ─────────────────────────────────────────
 -- 4. TABEL PENGELUARAN
 -- ─────────────────────────────────────────
-CREATE TYPE IF NOT EXISTS public.status_pengeluaran AS ENUM ('pending', 'approved', 'rejected');
+-- Postgres tidak mendukung CREATE TYPE IF NOT EXISTS
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'status_pengeluaran' AND typnamespace = 'public'::regnamespace) THEN
+    CREATE TYPE public.status_pengeluaran AS ENUM ('pending', 'approved', 'rejected');
+  END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS public.pengeluaran (
   id          BIGSERIAL PRIMARY KEY,
@@ -93,13 +95,18 @@ ALTER TABLE public.pengeluaran    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.settings       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.activity_log   ENABLE ROW LEVEL SECURITY;
 
--- Hanya user yang sudah login (authenticated) yang bisa akses semua tabel
+-- Hanya user yang sudah login (authenticated) yang bisa akses tabel di bawah
+-- settings & activity_log sengaja TIDAK diberi policy di sini: policy-nya diatur
+-- migrate_security_hardening.sql / migrate_audit_log.sql. Policy FOR ALL di sini akan
+-- membuka kembali keduanya bila file ini dijalankan ulang.
+DROP POLICY IF EXISTS "authenticated_select" ON public.sumber_dana;
 CREATE POLICY "authenticated_select" ON public.sumber_dana    FOR ALL TO authenticated USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "authenticated_select" ON public.kategori;
 CREATE POLICY "authenticated_select" ON public.kategori       FOR ALL TO authenticated USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "authenticated_select" ON public.dana_masuk;
 CREATE POLICY "authenticated_select" ON public.dana_masuk     FOR ALL TO authenticated USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "authenticated_select" ON public.pengeluaran;
 CREATE POLICY "authenticated_select" ON public.pengeluaran    FOR ALL TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "authenticated_select" ON public.settings       FOR ALL TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "authenticated_select" ON public.activity_log   FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
 -- ─────────────────────────────────────────
 -- 8. DATA AWAL (SEED)

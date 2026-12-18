@@ -1,4 +1,12 @@
 -- =============================================================
+-- ⚠ ARSIP — JANGAN DIJALANKAN di database baru maupun production.
+-- Impor satu kali dari laporan PDF lama, sudah pernah dijalankan.
+-- Skrip ini menulis kolom dana_masuk.jumlah yang sudah dihapus oleh
+-- migrate_buku_pemasukan.sql, dan memakai nama kategori lama
+-- ('ATK & Perlengkapan', 'Pemeliharaan') yang tidak sama dengan seed.
+-- =============================================================
+
+-- =============================================================
 -- MIGRASI DATA — Jalankan di Supabase SQL Editor
 -- Sumber: Laporan Keuangan Operasional (PDF)
 -- Total Dana  : Rp 200.497.250

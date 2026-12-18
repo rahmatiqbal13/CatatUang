@@ -95,6 +95,10 @@ export type ActivityLog = {
   keterangan: string | null
   entity_type: string | null
   entity_id: number | null
+  user_id: string | null
+  user_nama: string | null
+  data_lama: Record<string, unknown> | null
+  data_baru: Record<string, unknown> | null
   created_at: string
 }
 

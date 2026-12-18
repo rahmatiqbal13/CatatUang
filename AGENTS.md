@@ -24,7 +24,7 @@ Purpose: short, actionable instructions for AI coding agents working in this rep
 - **Pages/examples:** `src/app/(dashboard)/dana/page.tsx`, `src/app/login/page.tsx`.
 - **UI components:** `src/components/*` and `src/components/ui` (shadcn-based primitives).
 - **Supabase helpers:** `lib/supabase/client.ts`, `lib/supabase/server.ts`, `lib/supabase/admin.ts`.
-- **Migrations/schema:** `supabase/*.sql` and `supabase-schema.sql`.
+- **Migrations/schema:** `supabase/*.sql` — run order in `supabase/README.md`.
 
 ## Conventions
 - TypeScript + Next.js (app router) and Tailwind CSS.
@@ -34,7 +34,7 @@ Purpose: short, actionable instructions for AI coding agents working in this rep
 
 ## Supabase & secrets
 - This project uses Supabase. Do not commit secrets or environment variables.
-- Database schema and migration SQL live in `supabase/` and `supabase-schema.sql`.
+- Database schema and migration SQL live in `supabase/` (run order: `supabase/README.md`).
 
 ## Agent behavior guidelines
 - Link to repository files rather than copying large docs.

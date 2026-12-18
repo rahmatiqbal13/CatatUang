@@ -196,15 +196,7 @@ export function DanaDetailClient({ dana, pengeluaranList, pemasukanList, kategor
         return
       }
 
-      // Log aktivitas — best effort; supabase returns errors rather than throwing
-      const { error: logError } = await supabase.from('activity_log').insert({
-        aksi: 'TAMBAH_PEMASUKAN',
-        keterangan: `${tambahDanaForm.uraian}: ${fmtCompact(tambahanJumlah)}`,
-        entity_type: 'dana_masuk',
-        entity_id: dana.id,
-        created_at: new Date().toISOString()
-      })
-      if (logError) console.error('activity_log insert failed:', logError)
+      // Logged by the audit_row trigger (supabase/migrate_audit_log.sql); clients can't write activity_log.
 
       toast.success(`Berhasil menambah ${fmtCompact(tambahanJumlah)} ke ${dana.nama_dana}`)
     }

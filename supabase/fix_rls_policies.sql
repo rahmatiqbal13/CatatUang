@@ -20,22 +20,22 @@ ALTER TABLE public.settings      ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.activity_log  ENABLE ROW LEVEL SECURITY;
 
 -- Buat policy baru: user yang sudah login bisa SELECT, INSERT, UPDATE, DELETE
+-- (settings & activity_log TIDAK di sini — diatur migrate_security_hardening.sql
+--  dan migrate_audit_log.sql; policy FOR ALL akan membukanya kembali.)
+DROP POLICY IF EXISTS "authenticated_all" ON public.sumber_dana;
 CREATE POLICY "authenticated_all" ON public.sumber_dana
   FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
+DROP POLICY IF EXISTS "authenticated_all" ON public.kategori;
 CREATE POLICY "authenticated_all" ON public.kategori
   FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
+DROP POLICY IF EXISTS "authenticated_all" ON public.dana_masuk;
 CREATE POLICY "authenticated_all" ON public.dana_masuk
   FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
+DROP POLICY IF EXISTS "authenticated_all" ON public.pengeluaran;
 CREATE POLICY "authenticated_all" ON public.pengeluaran
-  FOR ALL TO authenticated USING (true) WITH CHECK (true);
-
-CREATE POLICY "authenticated_all" ON public.settings
-  FOR ALL TO authenticated USING (true) WITH CHECK (true);
-
-CREATE POLICY "authenticated_all" ON public.activity_log
   FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
 -- Verifikasi: tampilkan semua policy yang aktif
