@@ -1,15 +1,19 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { pdf } from '@react-pdf/renderer'
-import { formatRupiah, formatTanggal, terbilangRupiah } from '@/lib/formatters'
+import { formatRupiah } from '@/lib/formatters'
 import { handleSupabaseError } from '@/lib/error-handler'
 import type { Peminjaman, DanaMasuk, StatusPeminjaman } from '@/lib/types'
 import { PeminjamanPDF } from '@/components/pdf/PeminjamanPDF'
 import { Topbar, BarButton } from '@/components/layout/Topbar'
-import { autoGrid } from '@/lib/tokens'
+import { formatRp, palette } from '@/lib/tokens'
+import { StatusBadge } from '@/components/ui/StatusBadge'
+import { LedgerRow, RowAction, FilterTabs, SearchPill, LedgerSummary } from '@/components/ui/LedgerRow'
+import { usePagination, CompactPagination } from '@/hooks/use-pagination'
+import { useDebounce } from '@/hooks/use-debounce'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -18,7 +22,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
-import { Plus, Pencil, Trash2, Printer, Loader2 } from 'lucide-react'
+import { Plus, Pencil, Trash2, Printer, Loader2, Check, Undo2 } from 'lucide-react'
 
 type Props = {
   peminjamanList: Peminjaman[]
@@ -40,7 +44,7 @@ const emptyForm: FormData = {
   jumlah: '', tanggal: '', keterangan: '',
 }
 
-export function PeminjamanClient({ peminjamanList, danaList, pihakPertamaNama, pihakPertamaJabatan, pihakPertamaInstansi }: Props) {
+export function PeminjamanClient({ peminjamanList, danaList, bukuNama, pihakPertamaNama, pihakPertamaJabatan, pihakPertamaInstansi }: Props) {
   const router = useRouter()
   const supabase = createClient()
 
@@ -54,6 +58,20 @@ export function PeminjamanClient({ peminjamanList, danaList, pihakPertamaNama, p
   const [printingId, setPrintingId] = useState<number | null>(null)
 
   const belumLunasCount = peminjamanList.filter(p => p.status !== 'lunas').length
+  const belumKembali = peminjamanList.filter(p => p.status !== 'lunas').reduce((s, p) => s + Number(p.jumlah), 0)
+
+  const [activeTab, setActiveTab] = useState<'semua' | 'belum_lunas' | 'lunas'>('semua')
+  const [search, setSearch] = useState('')
+  const debouncedSearch = useDebounce(search, 300)
+  const filtered = useMemo(() => {
+    const q = debouncedSearch.toLowerCase()
+    return peminjamanList.filter(p =>
+      (activeTab === 'semua' || p.status === activeTab) &&
+      (p.nama_peminjam.toLowerCase().includes(q) || (p.nama_dana ?? '').toLowerCase().includes(q) || (p.keterangan ?? '').toLowerCase().includes(q))
+    )
+  }, [peminjamanList, activeTab, debouncedSearch])
+  const { currentPage, totalPages, paginatedData, goToPage, totalItems, startIndex, endIndex } =
+    usePagination({ data: filtered, itemsPerPage: 8 })
 
   const openAdd = () => {
     setEditTarget(null)
@@ -65,7 +83,7 @@ export function PeminjamanClient({ peminjamanList, danaList, pihakPertamaNama, p
     })
     setOpenForm(true)
   }
-  // The mobile quick-add sheet links here with ?baru=1.
+  // Deep links may open the add form directly with ?baru=1.
   const wantsNew = useSearchParams().get('baru') === '1'
   const [handledNew, setHandledNew] = useState(false)
   if (wantsNew && !handledNew && danaList.length > 0) {
@@ -187,9 +205,9 @@ export function PeminjamanClient({ peminjamanList, danaList, pihakPertamaNama, p
   return (
     <div className="animate-fade-in">
       <Topbar
-        crumb="Arus kas / Peminjaman"
+        crumb={`${bukuNama} / Peminjaman`}
         title="Peminjaman"
-        subtitle={`${peminjamanList.length} peminjam · ${belumLunasCount} belum lunas`}
+        subtitle={`Uang muka dan kasbon pegawai · ${bukuNama}`}
         action={
           <BarButton variant="primary" onClick={openAdd} disabled={danaList.length === 0}>
             <Plus className="h-4 w-4" /> Catat peminjaman
@@ -198,98 +216,78 @@ export function PeminjamanClient({ peminjamanList, danaList, pihakPertamaNama, p
       />
 
       <div className="cu-page">
-        {peminjamanList.length === 0 ? (
+        <div className="flex flex-wrap items-center gap-[10px]">
+          <FilterTabs
+            tabs={[
+              { id: 'semua' as const, label: 'Semua', count: peminjamanList.length },
+              { id: 'belum_lunas' as const, label: 'Dipinjam', count: belumLunasCount },
+              { id: 'lunas' as const, label: 'Lunas', count: peminjamanList.length - belumLunasCount },
+            ]}
+            active={activeTab}
+            onChange={setActiveTab}
+          />
+          <span className="hidden flex-[1_1_0] md:block" />
+          <SearchPill value={search} onChange={setSearch} placeholder="Cari peminjam atau dompet" />
+        </div>
+        <LedgerSummary>
+          {belumLunasCount} pinjaman aktif · Rp {formatRp(belumKembali)} belum kembali
+        </LedgerSummary>
+
+        {paginatedData.length === 0 ? (
           <div className="card-shell serif py-16 text-center text-[19px] italic" style={{ color: 'var(--text-2)' }}>
-            Belum ada peminjaman.
+            {peminjamanList.length === 0 ? 'Belum ada peminjaman.' : 'Tidak ada peminjaman yang cocok.'}
           </div>
         ) : (
-          <div style={autoGrid(320, 20)}>
-            {peminjamanList.map(p => (
-              <article key={p.id} className="card-shell relative flex flex-col gap-[14px] overflow-hidden p-[22px]">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="label-caps text-[11px]" style={{ color: 'var(--text-muted)' }}>Pinjaman · {formatTanggal(p.tanggal)}</span>
-                  <span className="flex items-center gap-1">
-                    <button
-                      onClick={() => openEdit(p)}
-                      title="Edit"
-                      aria-label="Edit peminjaman"
-                      className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-[var(--surface-2)]"
-                      style={{ color: 'var(--text-muted)' }}
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      onClick={() => { setDelTarget(p); setOpenDel(true) }}
-                      title="Hapus"
-                      aria-label="Hapus peminjaman"
-                      className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-[var(--danger-soft)]"
-                      style={{ color: 'var(--text-muted)' }}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </span>
-                </div>
-
-                <div>
-                  <div className="serif text-[27px] leading-[1.1]">{p.nama_peminjam}</div>
-                  {(p.jabatan || p.unit_kerja) && (
-                    <div className="mt-1 text-[13px]" style={{ color: 'var(--text-muted)' }}>
-                      {[p.jabatan, p.unit_kerja].filter(Boolean).join(' · ')}
-                    </div>
-                  )}
-                </div>
-
-                <div>
-                  <div className="serif text-[34px] tracking-[-0.02em] whitespace-nowrap">{formatRupiah(Number(p.jumlah))}</div>
-                  <div className="serif mt-1 text-[14px] italic" style={{ color: 'var(--text-2)', textWrap: 'pretty' }}>
-                    {terbilangRupiah(Number(p.jumlah))}
-                  </div>
-                </div>
-
-                <div className="rule-dashed flex flex-col gap-1 pt-3 text-[13px]" style={{ color: 'var(--text-2)' }}>
-                  {p.pemberi_nama && (
-                    <span>
-                      Diberikan oleh <b className="font-semibold" style={{ color: 'var(--text)' }}>{p.pemberi_nama}</b>
-                      {p.pemberi_jabatan && ` · ${p.pemberi_jabatan}`}
-                    </span>
-                  )}
-                  <span>Dari dompet {p.nama_dana || '—'}</span>
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  <BarButton
-                    variant={p.status === 'lunas' ? 'outline' : 'ink'}
-                    className="flex-1 justify-center !px-4 !text-[13px]"
-                    onClick={() => handleToggleStatus(p)}
-                    disabled={updatingId === p.id}
-                  >
-                    {updatingId === p.id
-                      ? <><Loader2 className="h-4 w-4 animate-spin" /> Memproses…</>
-                      : (p.status === 'lunas' ? 'Tandai belum lunas' : 'Tandai lunas')}
-                  </BarButton>
-                  <BarButton
-                    variant="outline"
-                    className="flex-1 justify-center !px-4 !text-[13px]"
-                    onClick={() => handlePrint(p)}
-                    disabled={printingId === p.id}
-                  >
-                    {printingId === p.id
-                      ? <><Loader2 className="h-4 w-4 animate-spin" /> Mencetak…</>
-                      : <><Printer className="h-4 w-4" /> Cetak bukti</>}
-                  </BarButton>
-                </div>
-
-                {p.status === 'lunas' && (
-                  <div
-                    aria-label="Lunas"
-                    className="cu-mono pointer-events-none absolute top-[54px] right-[18px] rounded-[6px] border-[3px] px-3 py-1 text-[16px] font-bold tracking-[.18em] opacity-90"
-                    style={{ borderColor: 'var(--accent)', color: 'var(--accent)', transform: 'rotate(-8deg)' }}
-                  >
-                    LUNAS
-                  </div>
-                )}
-              </article>
-            ))}
+          <div>
+            <div className="flex flex-col gap-2">
+              {paginatedData.map(p => {
+                const lunas = p.status === 'lunas'
+                return (
+                  <LedgerRow
+                    key={p.id}
+                    date={p.tanggal}
+                    title={<>{p.keterangan ? `${p.keterangan} — ` : ''}{p.nama_peminjam}</>}
+                    dotColor={palette.amber}
+                    meta={[p.jabatan, p.unit_kerja, p.nama_dana].filter(Boolean).join(' · ') || '—'}
+                    status={<StatusBadge status={p.status} />}
+                    amount={formatRupiah(Number(p.jumlah))}
+                    actions={
+                      <>
+                        <button
+                          onClick={() => handleToggleStatus(p)}
+                          disabled={updatingId === p.id}
+                          className="flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:opacity-50"
+                          style={lunas
+                            ? { color: 'var(--text-muted)', border: '1px solid var(--divider)' }
+                            : { background: 'var(--accent-100)', color: 'var(--accent-fg)' }}
+                          title={lunas ? 'Tandai belum lunas' : 'Tandai lunas'}
+                          aria-label={`${lunas ? 'Tandai belum lunas' : 'Tandai lunas'}: ${p.nama_peminjam}`}
+                        >
+                          {updatingId === p.id
+                            ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                            : lunas ? <Undo2 className="h-3.5 w-3.5" aria-hidden /> : <Check className="h-4 w-4" aria-hidden />}
+                        </button>
+                        <RowAction label={`Cetak surat ${p.nama_peminjam}`} onClick={() => handlePrint(p)} disabled={printingId === p.id}>
+                          {printingId === p.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <Printer className="h-3.5 w-3.5" aria-hidden />}
+                        </RowAction>
+                        <RowAction label={`Edit ${p.nama_peminjam}`} onClick={() => openEdit(p)}>
+                          <Pencil className="h-3.5 w-3.5" aria-hidden />
+                        </RowAction>
+                        <RowAction label={`Hapus ${p.nama_peminjam}`} tone="danger" onClick={() => { setDelTarget(p); setOpenDel(true) }}>
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                        </RowAction>
+                      </>
+                    }
+                  />
+                )
+              })}
+            </div>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-1">
+              <span className="text-[12px] whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
+                Menampilkan {startIndex + 1}–{Math.min(endIndex, totalItems)} dari {totalItems} peminjaman
+              </span>
+              <CompactPagination currentPage={currentPage} totalPages={totalPages} onPageChange={goToPage} />
+            </div>
           </div>
         )}
       </div>
@@ -304,13 +302,13 @@ export function PeminjamanClient({ peminjamanList, danaList, pihakPertamaNama, p
           </DialogHeader>
           <div className="space-y-3 py-1">
             <div>
-              <Label className="mb-[7px] block text-[12.5px] font-semibold" style={{ color: 'var(--text-2)' }}>Wallet *</Label>
+              <Label className="mb-2 block">Wallet *</Label>
               <Select
                 value={form.dana_id}
                 onValueChange={v => setForm(f => ({ ...f, dana_id: v ?? '' }))}
                 items={Object.fromEntries(danaList.map(d => [String(d.id), d.nama_dana]))}
               >
-                <SelectTrigger className="text-[14px]"><SelectValue placeholder="Pilih wallet" /></SelectTrigger>
+                <SelectTrigger className="w-full"><SelectValue placeholder="Pilih wallet" /></SelectTrigger>
                 <SelectContent>{danaList.map(d => <SelectItem key={d.id} value={String(d.id)}>{d.nama_dana}</SelectItem>)}</SelectContent>
               </Select>
             </div>
@@ -319,16 +317,16 @@ export function PeminjamanClient({ peminjamanList, danaList, pihakPertamaNama, p
               Pihak Pertama (Pemberi)
             </div>
             <div>
-              <Label className="mb-[7px] block text-[12.5px] font-semibold" style={{ color: 'var(--text-2)' }}>Nama Pemberi *</Label>
+              <Label className="mb-2 block">Nama Pemberi *</Label>
               <Input value={form.pemberi_nama} onChange={e => setForm(f => ({ ...f, pemberi_nama: e.target.value }))} className="text-[14px]" />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="mb-[7px] block text-[12.5px] font-semibold" style={{ color: 'var(--text-2)' }}>Jabatan</Label>
+                <Label className="mb-2 block">Jabatan</Label>
                 <Input value={form.pemberi_jabatan} onChange={e => setForm(f => ({ ...f, pemberi_jabatan: e.target.value }))} className="text-[14px]" />
               </div>
               <div>
-                <Label className="mb-[7px] block text-[12.5px] font-semibold" style={{ color: 'var(--text-2)' }}>Instansi</Label>
+                <Label className="mb-2 block">Instansi</Label>
                 <Input value={form.pemberi_instansi} onChange={e => setForm(f => ({ ...f, pemberi_instansi: e.target.value }))} className="text-[14px]" />
               </div>
             </div>
@@ -337,31 +335,31 @@ export function PeminjamanClient({ peminjamanList, danaList, pihakPertamaNama, p
               Pihak Kedua (Peminjam)
             </div>
             <div>
-              <Label className="mb-[7px] block text-[12.5px] font-semibold" style={{ color: 'var(--text-2)' }}>Nama Peminjam *</Label>
+              <Label className="mb-2 block">Nama Peminjam *</Label>
               <Input value={form.nama_peminjam} onChange={e => setForm(f => ({ ...f, nama_peminjam: e.target.value }))} className="text-[14px]" />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="mb-[7px] block text-[12.5px] font-semibold" style={{ color: 'var(--text-2)' }}>Jabatan</Label>
+                <Label className="mb-2 block">Jabatan</Label>
                 <Input value={form.jabatan} onChange={e => setForm(f => ({ ...f, jabatan: e.target.value }))} className="text-[14px]" />
               </div>
               <div>
-                <Label className="mb-[7px] block text-[12.5px] font-semibold" style={{ color: 'var(--text-2)' }}>Unit Kerja</Label>
+                <Label className="mb-2 block">Unit Kerja</Label>
                 <Input value={form.unit_kerja} onChange={e => setForm(f => ({ ...f, unit_kerja: e.target.value }))} className="text-[14px]" />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="mb-[7px] block text-[12.5px] font-semibold" style={{ color: 'var(--text-2)' }}>Jumlah *</Label>
+                <Label className="mb-2 block">Jumlah *</Label>
                 <Input type="number" placeholder="0" value={form.jumlah} onChange={e => setForm(f => ({ ...f, jumlah: e.target.value }))} className="text-[14px]" />
               </div>
               <div>
-                <Label className="mb-[7px] block text-[12.5px] font-semibold" style={{ color: 'var(--text-2)' }}>Tanggal *</Label>
+                <Label className="mb-2 block">Tanggal *</Label>
                 <Input type="date" value={form.tanggal} onChange={e => setForm(f => ({ ...f, tanggal: e.target.value }))} className="text-[14px]" />
               </div>
             </div>
             <div>
-              <Label className="mb-[7px] block text-[12.5px] font-semibold" style={{ color: 'var(--text-2)' }}>Keterangan</Label>
+              <Label className="mb-2 block">Keterangan</Label>
               <Textarea placeholder="Keterangan tambahan (opsional)" rows={2} value={form.keterangan} onChange={e => setForm(f => ({ ...f, keterangan: e.target.value }))} className="text-[13px]" />
             </div>
           </div>

@@ -66,32 +66,35 @@ export function ApprovalQueueClient({ items, totalPending }: { items: PendingIte
         items.map(it => {
           const stamp = stamped?.id === it.id ? STAMP[stamped.status] : null
           return (
-            <div key={it.id} className="rule-dashed relative flex flex-wrap items-center gap-3 py-4">
+            <div key={it.id} className="rule-dashed relative flex flex-wrap items-center gap-3 py-4 md:flex-nowrap md:items-start">
               <div className="min-w-0 flex-[1_1_200px]">
                 <div className="text-[15px] font-semibold" style={{ textWrap: 'pretty' }}>{it.uraian}</div>
-                <div className="mt-[3px] text-[12.5px]" style={{ color: 'var(--text-muted)' }}>{it.meta}</div>
+                <div className="mt-[3px] text-[13px]" style={{ color: 'var(--text-muted)' }}>{it.meta}</div>
               </div>
-              <div className="cu-mono text-[15px] font-semibold whitespace-nowrap">Rp {formatRp(it.jumlah)}</div>
-              {canApprove && (
-                <div className="flex flex-[1_1_100%] gap-2 md:flex-none">
-                  <button
-                    onClick={() => decide(it.id, 'approved')}
-                    disabled={isLoading}
-                    className="min-h-11 flex-1 rounded-full px-4 py-[9px] text-[13px] font-semibold whitespace-nowrap transition-colors hover:bg-[var(--accent-200)] md:min-h-[34px]"
-                    style={{ background: 'var(--accent-100)', color: 'var(--accent-fg)' }}
-                  >
-                    Setujui
-                  </button>
-                  <button
-                    onClick={() => decide(it.id, 'rejected')}
-                    disabled={isLoading}
-                    className="min-h-11 flex-1 rounded-full border px-4 py-[9px] text-[13px] font-semibold whitespace-nowrap transition-colors hover:bg-[var(--danger-soft)] md:min-h-[34px]"
-                    style={{ borderColor: 'var(--divider)', color: 'var(--danger)' }}
-                  >
-                    Tolak
-                  </button>
-                </div>
-              )}
+              {/* Amount above its actions on wide screens, so the buttons don't wrap to their own line. */}
+              <div className="flex flex-[1_1_100%] flex-col gap-3 md:flex-none md:items-end md:gap-[10px]">
+                <div className="cu-mono text-[15px] font-semibold whitespace-nowrap">Rp {formatRp(it.jumlah)}</div>
+                {canApprove && (
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => decide(it.id, 'approved')}
+                      disabled={isLoading}
+                      className="min-h-11 flex-1 rounded-full px-4 py-[9px] text-[13px] font-semibold whitespace-nowrap transition-colors hover:bg-[var(--accent-200)] md:min-h-[34px]"
+                      style={{ background: 'var(--accent-100)', color: 'var(--accent-fg)' }}
+                    >
+                      Setujui
+                    </button>
+                    <button
+                      onClick={() => decide(it.id, 'rejected')}
+                      disabled={isLoading}
+                      className="min-h-11 flex-1 rounded-full border px-4 py-[9px] text-[13px] font-semibold whitespace-nowrap transition-colors hover:bg-[var(--danger-soft)] md:min-h-[34px]"
+                      style={{ borderColor: 'var(--divider)', color: 'var(--danger)' }}
+                    >
+                      Tolak
+                    </button>
+                  </div>
+                )}
+              </div>
               {stamp && (
                 <div
                   aria-hidden

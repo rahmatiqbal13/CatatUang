@@ -42,8 +42,8 @@ export function AlokasiList({ rows, hrefAll }: { rows: DanaRow[]; hrefAll: strin
               >
                 <div className="flex w-full items-center gap-[10px]">
                   <span aria-hidden className="h-[10px] w-[10px] shrink-0 rounded-[3px]" style={{ background: color }} />
-                  <span className="min-w-0 flex-1 text-[14.5px] font-semibold">{d.nama}</span>
-                  <span className="cu-mono text-[13.5px] font-semibold whitespace-nowrap">{formatRpCompact(d.alokasi - d.terpakai)}</span>
+                  <span className="min-w-0 flex-1 text-[15px] font-semibold">{d.nama}</span>
+                  <span className="cu-mono text-[14px] font-semibold whitespace-nowrap">{formatRpCompact(d.alokasi - d.terpakai)}</span>
                 </div>
                 <div className="h-[6px] w-full overflow-hidden rounded-full" style={{ background: 'var(--surface-2)' }}>
                   <div className="h-full rounded-full" style={{ width: `${p}%`, background: color }} />

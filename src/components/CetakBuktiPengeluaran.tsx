@@ -121,8 +121,8 @@ export function CetakBuktiPengeluaran({
 
   const field = (label: string, k: keyof Form, placeholder?: string) => (
     <div>
-      <Label className="mb-[7px] block text-[12.5px] font-semibold" style={{ color: 'var(--text-2)' }}>{label}</Label>
-      <Input value={form?.[k] ?? ''} onChange={set(k)} placeholder={placeholder} className="text-[14px]" />
+      <Label className="mb-2 block">{label}</Label>
+      <Input value={form?.[k] ?? ''} onChange={set(k)} placeholder={placeholder} />
     </div>
   )
 

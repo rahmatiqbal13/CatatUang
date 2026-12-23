@@ -12,6 +12,8 @@ import type { DanaMasuk, Pemasukan, Pengeluaran, Kategori } from '@/lib/types'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
 import { Loader2 } from 'lucide-react'
 import { Topbar, BarButton } from '@/components/layout/Topbar'
@@ -238,7 +240,7 @@ export function DanaDetailClient({ dana, pengeluaranList, pemasukanList, kategor
         title={dana.nama_dana}
         subtitle={`${dana.sumber} · masuk ${formatTanggal(dana.tanggal)}`}
         action={
-          <div className="flex gap-2">
+          <>
             <Link
               href={`/laporan?dana=${dana.id}`}
               className="inline-flex items-center rounded-full border px-[18px] py-[10px] text-[14px] font-semibold whitespace-nowrap transition-colors hover:bg-[var(--surface-2)]"
@@ -248,7 +250,7 @@ export function DanaDetailClient({ dana, pengeluaranList, pemasukanList, kategor
             </Link>
             <BarButton variant="outline" onClick={openAddPemasukan}>+ Pemasukan</BarButton>
             <BarButton variant="primary" onClick={openAdd}>+ Pengeluaran</BarButton>
-          </div>
+          </>
         }
       />
 
@@ -548,32 +550,27 @@ export function DanaDetailClient({ dana, pengeluaranList, pemasukanList, kategor
           </DialogHeader>
           <div className="space-y-3 py-1">
             <div>
-              <label className="block text-[12px] font-medium mb-1.5" style={{ color: 'var(--text-2)' }}>
+              <Label className="mb-2 block">
                 Uraian <span style={{ color: 'var(--danger)' }}>*</span>
-              </label>
-              <input
+              </Label>
+              <Input
                 type="text"
                 placeholder="Deskripsi pengeluaran"
                 value={form.uraian}
                 onChange={e => setForm(f => ({ ...f, uraian: e.target.value }))}
-                className="w-full h-[34px] px-3 text-[13px] rounded-[5px] outline-none"
-                style={{ background: 'var(--surface)', border: '1px solid var(--divider)', color: 'var(--text)' }}
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[12px] font-medium mb-1.5" style={{ color: 'var(--text-2)' }}>
+                <Label className="mb-2 block">
                   Kategori <span style={{ color: 'var(--danger)' }}>*</span>
-                </label>
+                </Label>
                 <Select
                   value={form.kategori}
                   onValueChange={v => setForm(f => ({ ...f, kategori: v ?? '' }))}
                   items={Object.fromEntries(kategoriList.map(k => [k.nama, k.nama]))}
                 >
-                  <SelectTrigger
-                    className="h-[34px] text-[13px] rounded-[5px]"
-                    style={{ background: 'var(--surface)', border: '1px solid var(--divider)' }}
-                  >
+                  <SelectTrigger className="w-full">
                     <SelectValue placeholder="Pilih kategori" />
                   </SelectTrigger>
                   <SelectContent>
@@ -584,60 +581,46 @@ export function DanaDetailClient({ dana, pengeluaranList, pemasukanList, kategor
                 </Select>
               </div>
               <div>
-                <label className="block text-[12px] font-medium mb-1.5" style={{ color: 'var(--text-2)' }}>
+                <Label className="mb-2 block">
                   Jumlah <span style={{ color: 'var(--danger)' }}>*</span>
-                </label>
-                <input
+                </Label>
+                <Input
                   type="number"
                   placeholder="0"
                   value={form.jumlah}
                   onChange={e => setForm(f => ({ ...f, jumlah: e.target.value }))}
-                  className="w-full h-[34px] px-3 text-[13px] rounded-[5px] outline-none cu-mono"
-                  style={{ background: 'var(--surface)', border: '1px solid var(--divider)', color: 'var(--text)' }}
+                className="cu-mono"
                 />
               </div>
             </div>
             <div>
-              <label className="block text-[12px] font-medium mb-1.5" style={{ color: 'var(--text-2)' }}>
+              <Label className="mb-2 block">
                 Tanggal <span style={{ color: 'var(--danger)' }}>*</span>
-              </label>
-              <input
+              </Label>
+              <Input
                 type="date"
                 value={form.tanggal}
                 onChange={e => setForm(f => ({ ...f, tanggal: e.target.value }))}
-                className="w-full h-[34px] px-3 text-[13px] rounded-[5px] outline-none"
-                style={{ background: 'var(--surface)', border: '1px solid var(--divider)', color: 'var(--text)' }}
               />
             </div>
             <div>
-              <label className="block text-[12px] font-medium mb-1.5" style={{ color: 'var(--text-2)' }}>
+              <Label className="mb-2 block">
                 Keterangan
-              </label>
+              </Label>
               <Textarea
                 rows={2}
                 placeholder="Keterangan tambahan (opsional)"
                 value={form.keterangan}
                 onChange={e => setForm(f => ({ ...f, keterangan: e.target.value }))}
-                className="text-[13px] resize-none"
-                style={{ background: 'var(--surface)', border: '1px solid var(--divider)', color: 'var(--text)' }}
+                className="resize-none"
               />
             </div>
           </div>
           <DialogFooter>
-            <button
-              onClick={() => setOpenForm(false)}
-              className="h-8 px-4 rounded-[5px] text-[12.5px] font-medium"
-              style={{ border: '1px solid var(--divider)', color: 'var(--text)' }}
-            >
-              Batal
-            </button>
-            <button
-              onClick={handleSave}
-              disabled={saving}
-              className="h-8 px-4 rounded-[5px] text-[12.5px] font-medium flex items-center gap-1.5"
-            >
+            <BarButton variant="outline" onClick={() => setOpenForm(false)}>Batal</BarButton>
+            <BarButton variant="primary" onClick={handleSave} disabled={saving}>
               {saving ? <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Menyimpan...</> : 'Simpan'}
-            </button>
+            </BarButton>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -648,21 +631,16 @@ export function DanaDetailClient({ dana, pengeluaranList, pemasukanList, kategor
           <DialogHeader>
             <DialogTitle>Hapus Pengeluaran</DialogTitle>
           </DialogHeader>
-          <p className="text-[12.5px]" style={{ color: 'var(--text-muted)' }}>
+          <p className="text-[14px]" style={{ color: 'var(--text-2)' }}>
             Hapus <strong style={{ color: 'var(--text)' }}>{delTarget?.uraian}</strong>? Tindakan ini tidak dapat dibatalkan.
           </p>
           <DialogFooter>
-            <button
-              onClick={() => setOpenDel(false)}
-              className="h-8 px-4 rounded-[5px] text-[12.5px] font-medium"
-              style={{ border: '1px solid var(--divider)', color: 'var(--text)' }}
-            >
-              Batal
-            </button>
+            <BarButton variant="outline" onClick={() => setOpenDel(false)}>Batal</BarButton>
             <button
               onClick={handleDelete}
               disabled={saving}
-              className="h-8 px-4 rounded-[5px] text-[12.5px] font-medium flex items-center gap-1.5"
+              className="inline-flex items-center gap-2 rounded-full px-[18px] py-[10px] text-[14px] font-semibold transition-opacity disabled:opacity-60"
+              style={{ background: 'var(--danger)', color: 'var(--surface-elev)' }}
             >
               {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Hapus'}
             </button>
@@ -672,7 +650,7 @@ export function DanaDetailClient({ dana, pengeluaranList, pemasukanList, kategor
 
       {/* Tambah/Edit Pemasukan Dialog */}
       <Dialog open={openTambahDana} onOpenChange={setOpenTambahDana}>
-        <DialogContent className="sm:max-w-md" style={{ background: 'var(--surface)' }}>
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
               {editPemasukanTarget ? 'Edit Pemasukan' : 'Tambah Pemasukan'}
@@ -680,77 +658,61 @@ export function DanaDetailClient({ dana, pengeluaranList, pemasukanList, kategor
           </DialogHeader>
           <div className="space-y-3 py-1">
             <div>
-              <label className="block text-[12px] font-medium mb-1.5" style={{ color: 'var(--text-2)' }}>
+              <Label className="mb-2 block">
                 Uraian <span style={{ color: 'var(--danger)' }}>*</span>
-              </label>
-              <input
+              </Label>
+              <Input
                 type="text"
                 placeholder="Deskripsi dana masuk"
                 value={tambahDanaForm.uraian}
                 onChange={e => setTambahDanaForm(f => ({ ...f, uraian: e.target.value }))}
-                className="w-full h-[34px] px-3 text-[13px] rounded-[5px] outline-none"
-                style={{ background: 'var(--surface)', border: '1px solid var(--divider)', color: 'var(--text)' }}
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[12px] font-medium mb-1.5" style={{ color: 'var(--text-2)' }}>
+                <Label className="mb-2 block">
                   Jumlah <span style={{ color: 'var(--danger)' }}>*</span>
-                </label>
-                <input
+                </Label>
+                <Input
                   type="number"
                   placeholder="0"
                   value={tambahDanaForm.jumlah}
                   onChange={e => setTambahDanaForm(f => ({ ...f, jumlah: e.target.value }))}
-                  className="w-full h-[34px] px-3 text-[13px] rounded-[5px] outline-none cu-mono"
-                  style={{ background: 'var(--surface)', border: '1px solid var(--divider)', color: 'var(--text)' }}
+                className="cu-mono"
                 />
               </div>
               <div>
-                <label className="block text-[12px] font-medium mb-1.5" style={{ color: 'var(--text-2)' }}>
+                <Label className="mb-2 block">
                   Tanggal <span style={{ color: 'var(--danger)' }}>*</span>
-                </label>
-                <input
+                </Label>
+                <Input
                   type="date"
                   value={tambahDanaForm.tanggal}
                   onChange={e => setTambahDanaForm(f => ({ ...f, tanggal: e.target.value }))}
-                  className="w-full h-[34px] px-3 text-[13px] rounded-[5px] outline-none"
-                  style={{ background: 'var(--surface)', border: '1px solid var(--divider)', color: 'var(--text)' }}
                 />
               </div>
             </div>
             <div>
-              <label className="block text-[12px] font-medium mb-1.5" style={{ color: 'var(--text-2)' }}>
+              <Label className="mb-2 block">
                 Keterangan
-              </label>
+              </Label>
               <Textarea
                 rows={2}
                 placeholder="Keterangan tambahan (opsional)"
                 value={tambahDanaForm.keterangan}
                 onChange={e => setTambahDanaForm(f => ({ ...f, keterangan: e.target.value }))}
-                className="text-[13px] resize-none"
-                style={{ background: 'var(--surface)', border: '1px solid var(--divider)', color: 'var(--text)' }}
+                className="resize-none"
               />
             </div>
-            <div className="px-3 py-2 rounded-[5px] mt-2" style={{ background: 'var(--surface-2)' }}>
-              <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Saldo Saat Ini: {formatRupiah(totalMasuk)}</div>
+            <div className="mt-2 rounded-[12px] px-4 py-3" style={{ background: 'var(--surface-3)' }}>
+              <div className="text-[13px]" style={{ color: 'var(--text-2)' }}>Saldo Saat Ini: {formatRupiah(totalMasuk)}</div>
             </div>
           </div>
           <DialogFooter className="gap-2">
-            <button
-              onClick={() => { setOpenTambahDana(false); setEditPemasukanTarget(null) }}
-              className="h-8 px-4 rounded-[5px] text-[12.5px] font-medium"
-              style={{ border: '1px solid var(--divider)', color: 'var(--text)' }}
-            >
-              Batal
-            </button>
-            <button
-              onClick={handleTambahDana}
-              disabled={savingDana}
-              className="h-8 px-4 rounded-[5px] text-[12.5px] font-medium flex items-center gap-1.5"
-            >
+            <BarButton variant="outline" onClick={() => { setOpenTambahDana(false); setEditPemasukanTarget(null) }}>Batal</BarButton>
+            <BarButton variant="primary" onClick={handleTambahDana} disabled={savingDana}>
               {savingDana ? <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Menyimpan...</> : 'Simpan'}
-            </button>
+            </BarButton>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -761,21 +723,16 @@ export function DanaDetailClient({ dana, pengeluaranList, pemasukanList, kategor
           <DialogHeader>
             <DialogTitle>Hapus Pemasukan</DialogTitle>
           </DialogHeader>
-          <p className="text-[12.5px]" style={{ color: 'var(--text-muted)' }}>
+          <p className="text-[14px]" style={{ color: 'var(--text-2)' }}>
             Hapus <strong style={{ color: 'var(--text)' }}>{delPemasukanTarget?.uraian}</strong>? Tindakan ini tidak dapat dibatalkan.
           </p>
           <DialogFooter>
-            <button
-              onClick={() => setOpenDelPemasukan(false)}
-              className="h-8 px-4 rounded-[5px] text-[12.5px] font-medium"
-              style={{ border: '1px solid var(--divider)', color: 'var(--text)' }}
-            >
-              Batal
-            </button>
+            <BarButton variant="outline" onClick={() => setOpenDelPemasukan(false)}>Batal</BarButton>
             <button
               onClick={handleDeletePemasukan}
               disabled={savingDana}
-              className="h-8 px-4 rounded-[5px] text-[12.5px] font-medium flex items-center gap-1.5"
+              className="inline-flex items-center gap-2 rounded-full px-[18px] py-[10px] text-[14px] font-semibold transition-opacity disabled:opacity-60"
+              style={{ background: 'var(--danger)', color: 'var(--surface-elev)' }}
             >
               {savingDana ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Hapus'}
             </button>

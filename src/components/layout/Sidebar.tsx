@@ -50,7 +50,7 @@ function SidebarInner() {
           if (items.length === 0) return null
           return (
             <div key={group.label} className="flex flex-col gap-[2px]">
-              <div className="label-caps px-[14px] pb-[6px] text-[10px]" style={{ color: 'var(--text-dim)' }}>{group.label}</div>
+              <div className="label-caps px-[14px] pb-[6px] text-[11px]" style={{ color: 'var(--text-dim)' }}>{group.label}</div>
               {items.map(({ href, label, Icon }) => {
                 const active = isActivePath(pathname, href)
                 const n = String(++num).padStart(2, '0')
@@ -66,11 +66,11 @@ function SidebarInner() {
                       fontWeight: active ? 600 : 500,
                     }}
                   >
-                    <span className="cu-mono w-4 text-[10px] opacity-60">{n}</span>
+                    <span className="cu-mono w-4 text-[11px]" style={{ color: active ? 'var(--brand)' : 'var(--text-muted)' }}>{n}</span>
                     <Icon size={18} strokeWidth={1.7} />
                     <span className="flex-1">{label}</span>
                     {href === '/pengeluaran' && pending > 0 && (
-                      <span className="cu-mono rounded-full px-[7px] py-[1px] text-[11px] font-semibold" style={{ background: 'var(--data-amber)', color: 'var(--surface-elev)' }}>
+                      <span className="cu-mono rounded-full px-[7px] py-[1px] text-[11px] font-semibold" style={{ background: 'var(--status-wait-bg)', color: 'var(--status-wait-fg)' }}>
                         {pending}
                       </span>
                     )}
@@ -87,7 +87,7 @@ function SidebarInner() {
           {profile ? initials(profile.nama) : ''}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[13.5px] font-semibold">{profile?.nama ?? '…'}</div>
+          <div className="truncate text-[14px] font-semibold">{profile?.nama ?? '…'}</div>
           <div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>{roleLabel(profile?.role)}</div>
         </div>
         <button

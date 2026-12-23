@@ -42,8 +42,8 @@ export function BukuCard() {
         className="flex w-full items-center gap-[10px] px-4 py-[14px] text-left"
       >
         <div className="min-w-0 flex-1">
-          <div className="label-caps text-[10px]" style={{ color: 'var(--text-muted)' }}>Buku aktif</div>
-          <div className="serif mt-1 truncate text-[23px]">{loadingBuku ? 'Memuat…' : currentBuku?.nama ?? 'Belum ada buku'}</div>
+          <div className="label-caps text-[11px]" style={{ color: 'var(--text-muted)' }}>Buku aktif</div>
+          <div className="serif mt-1 truncate text-[24px]">{loadingBuku ? 'Memuat…' : currentBuku?.nama ?? 'Belum ada buku'}</div>
           {currentBuku && <div className="mt-[2px] text-[12px]" style={{ color: 'var(--text-muted)' }}>{bukuSub(currentBuku)}</div>}
         </div>
         <ChevronDown size={16} strokeWidth={2} className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
@@ -54,7 +54,7 @@ export function BukuCard() {
             <button
               key={b.id}
               onClick={() => { setOpen(false); switchBuku(b.id) }}
-              className="flex justify-between rounded-[9px] px-[10px] py-[9px] text-left text-[13.5px] hover:bg-[var(--surface-2)]"
+              className="flex justify-between rounded-[9px] px-[10px] py-[9px] text-left text-[14px] hover:bg-[var(--surface-2)]"
               style={{ background: String(b.id) === currentBukuId ? 'var(--surface-2)' : 'transparent' }}
             >
               <span>{b.nama}</span>
@@ -63,7 +63,7 @@ export function BukuCard() {
           ))}
           <button
             onClick={() => setCreating(true)}
-            className="rounded-[9px] px-[10px] py-[9px] text-left text-[13.5px] font-semibold"
+            className="rounded-[9px] px-[10px] py-[9px] text-left text-[14px] font-semibold"
             style={{ color: 'var(--brand)' }}
           >
             + Buku baru
@@ -102,7 +102,7 @@ export function BukuPill() {
             >
               <span className="flex-1">
                 <span className="serif block text-[22px]">{b.nama}</span>
-                <span className="block text-[12.5px]" style={{ color: 'var(--text-muted)' }}>{bukuSub(b)}</span>
+                <span className="block text-[13px]" style={{ color: 'var(--text-muted)' }}>{bukuSub(b)}</span>
               </span>
               {String(b.id) === currentBukuId && (
                 <span className="cu-mono rounded-full px-[10px] py-1 text-[11px] font-semibold" style={{ background: 'var(--accent-100)', color: 'var(--brand)' }}>AKTIF</span>
@@ -164,11 +164,11 @@ function CreateBukuDialog({
         </DialogHeader>
         <div className="space-y-4 py-1">
           <div>
-            <Label className="mb-[7px] block text-[12.5px] font-semibold" style={{ color: 'var(--text-2)' }}>Nama buku *</Label>
+            <Label className="mb-2 block">Nama buku *</Label>
             <Input placeholder="cth: 2027" value={nama} onChange={e => setNama(e.target.value)} />
           </div>
           <div>
-            <Label className="mb-[7px] block text-[12.5px] font-semibold" style={{ color: 'var(--text-2)' }}>Tahun</Label>
+            <Label className="mb-2 block">Tahun</Label>
             <Input type="number" placeholder="2027" value={tahun} onChange={e => setTahun(e.target.value)} />
             <p className="mt-1.5 text-[12px]" style={{ color: 'var(--text-muted)' }}>
               Opsional — dipakai untuk urutan buku di pemilih.

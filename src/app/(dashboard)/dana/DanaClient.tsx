@@ -4,18 +4,18 @@ import { useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
-import { formatRupiah, formatTanggal } from '@/lib/formatters'
+import { formatRupiah } from '@/lib/formatters'
 import { handleSupabaseError } from '@/lib/error-handler'
 import { validateForm, danaMasukSchema, danaMasukEditSchema } from '@/lib/validation'
 import { useDebounce } from '@/hooks/use-debounce'
-import { usePagination, PaginationControls } from '@/hooks/use-pagination'
+import { usePagination, CompactPagination } from '@/hooks/use-pagination'
 import { useSupabaseMutation } from '@/hooks/use-supabase-mutation'
 import { ExcelExportButton } from '@/components/excel-export-button'
 import type { DanaMasukWithSaldo, Pengeluaran, SumberDana } from '@/lib/types'
 import { Topbar, BarButton } from '@/components/layout/Topbar'
-import { SolidBadge } from '@/components/ui/StatusBadge'
-import { ProgressBar } from '@/components/ui/ProgressBar'
-import { sumberColor, formatRp, pct, autoGrid } from '@/lib/tokens'
+import { StatusBadge } from '@/components/ui/StatusBadge'
+import { LedgerRow, RowAction, FilterTabs, SearchPill, LedgerSummary } from '@/components/ui/LedgerRow'
+import { sumberColor, formatRp } from '@/lib/tokens'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -24,7 +24,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
-import { Plus, Search, Pencil, Trash2, Loader2 } from 'lucide-react'
+import { Plus, Pencil, Trash2, Loader2 } from 'lucide-react'
 
 type Props = {
   danaList: DanaMasukWithSaldo[]
@@ -52,6 +52,7 @@ export function DanaClient({ danaList, pengeluaranList, sumberList, bukuId, buku
   const supabase = createClient()
 
   const [search, setSearch] = useState('')
+  const [activeSumber, setActiveSumber] = useState('semua')
   const debouncedSearch = useDebounce(search, 300)
   const [openForm, setOpenForm] = useState(false)
   const [openDelete, setOpenDelete] = useState(false)
@@ -63,14 +64,25 @@ export function DanaClient({ danaList, pengeluaranList, sumberList, bukuId, buku
   const { mutate: saveDana, isLoading: saving } = useSupabaseMutation()
   const { mutate: deleteDana, isLoading: deleting } = useSupabaseMutation()
 
-  const filtered = useMemo(() =>
-    danaList.filter(d =>
-      d.nama_dana.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
-      d.sumber.toLowerCase().includes(debouncedSearch.toLowerCase())
-    ), [danaList, debouncedSearch])
+  const filtered = useMemo(() => {
+    const q = debouncedSearch.toLowerCase()
+    return danaList.filter(d =>
+      (activeSumber === 'semua' || d.sumber === activeSumber) &&
+      (d.nama_dana.toLowerCase().includes(q) || d.sumber.toLowerCase().includes(q))
+    )
+  }, [danaList, debouncedSearch, activeSumber])
 
-  const { currentPage, totalPages, paginatedData, itemsPerPage, goToPage, setItemsPerPage, totalItems } =
-    usePagination({ data: filtered, itemsPerPage: 15 })
+  const sumberTabs = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const d of danaList) counts.set(d.sumber, (counts.get(d.sumber) ?? 0) + 1)
+    return [
+      { id: 'semua', label: 'Semua', count: danaList.length },
+      ...[...counts].map(([id, count]) => ({ id, label: id, count })),
+    ]
+  }, [danaList])
+
+  const { currentPage, totalPages, paginatedData, goToPage, totalItems, startIndex, endIndex } =
+    usePagination({ data: filtered, itemsPerPage: 8 })
 
   const getKeluar = (id: number) =>
     pengeluaranList.filter(p => p.dana_id === id && p.status === 'approved').reduce((s, p) => s + Number(p.jumlah), 0)
@@ -155,14 +167,14 @@ export function DanaClient({ danaList, pengeluaranList, sumberList, bukuId, buku
       <Topbar
         crumb={`${bukuNama} / Dana Masuk`}
         title="Dana Masuk"
-        subtitle={`${danaList.length} sumber dana aktif · Buku ${bukuNama}`}
+        subtitle={`${danaList.length} dompet · ${bukuNama}`}
         action={
-          <div className="flex items-center gap-2">
+          <>
             <ExcelExportButton type="dana" danaList={danaList} filename="dana_masuk" />
             <BarButton variant="primary" onClick={openAdd} disabled={bukuKosong}>
               <Plus className="h-4 w-4" /> Dompet baru
             </BarButton>
-          </div>
+          </>
         }
       />
 
@@ -176,146 +188,68 @@ export function DanaClient({ danaList, pengeluaranList, sumberList, bukuId, buku
 
       {!bukuKosong && (
       <div className="cu-page">
-        {/* Summary strip */}
-        <div style={autoGrid(200)}>
-          {[
-            { label: 'Total Alokasi', value: fmtCompact(totalAlokasi), sub: `${danaList.length} dana aktif` },
-            { label: 'Realisasi', value: fmtCompact(totalKeluar), sub: `${totalAlokasi > 0 ? ((totalKeluar / totalAlokasi) * 100).toFixed(1) : 0}% dari alokasi` },
-            { label: 'Sisa Saldo', value: fmtCompact(totalSisa), sub: 'tersedia' },
-            { label: 'Dana Terbanyak', value: danaList[0]?.sumber ?? '—', sub: danaList[0]?.nama_dana ?? '' },
-          ].map((s, i) => (
-            <div key={i} className="card-shell px-5 py-[18px]">
-              <div className="label-caps" style={{ color: 'var(--text-muted)' }}>
-                {s.label}
-              </div>
-              <div className="serif text-[30px] mt-[6px] tracking-[-0.02em] whitespace-nowrap" style={{ color: 'var(--text)' }}>
-                {s.value}
-              </div>
-              <div className="text-[11px] mt-0.5 truncate" style={{ color: 'var(--text-dim)' }}>
-                {s.sub}
-              </div>
-            </div>
-          ))}
-        </div>
-
         {/* Filter bar */}
-        <div className="flex items-center gap-2">
-          <div
-            className="flex h-[42px] max-w-xs flex-1 items-center gap-2 rounded-full px-[14px] focus-within:border-[var(--brand)]"
-            style={{ border: '1px solid var(--divider)', background: 'var(--surface)' }}
-          >
-            <Search className="h-4 w-4 shrink-0" style={{ color: 'var(--text-muted)' }} />
-            <input
-              className="flex-1 bg-transparent text-[14px] outline-none"
-              style={{ color: 'var(--text)' }}
-              placeholder="Cari nama dana atau sumber…"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-            />
-          </div>
-          <span className="text-[12px] whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
-            <span className="font-bold" style={{ color: 'var(--text)' }}>{filtered.length}</span> dari {danaList.length} dana
-          </span>
+        <div className="flex flex-wrap items-center gap-[10px]">
+          <FilterTabs tabs={sumberTabs} active={activeSumber} onChange={setActiveSumber} />
+          <span className="hidden flex-[1_1_0] md:block" />
+          <SearchPill value={search} onChange={setSearch} placeholder="Cari nama dompet atau sumber" />
         </div>
+        <LedgerSummary>
+          {danaList.length} dompet · Rp {fmtCompact(totalAlokasi)} masuk · Rp {fmtCompact(totalKeluar)} terpakai · Rp {fmtCompact(totalSisa)} sisa
+        </LedgerSummary>
 
-        {/* Card grid */}
         {paginatedData.length === 0 ? (
           <div className="card-shell py-16 text-center text-[13px]" style={{ color: 'var(--text-muted)' }}>
-            {debouncedSearch ? 'Tidak ada dana yang cocok' : 'Belum ada data dana masuk'}
+            {debouncedSearch || activeSumber !== 'semua' ? 'Tidak ada dana yang cocok' : 'Belum ada data dana masuk'}
           </div>
         ) : (
-          <>
-            <div style={autoGrid(280)}>
+          <div>
+            <div className="flex flex-col gap-2">
               {paginatedData.map(dana => {
                 const keluar  = getKeluar(dana.id)
                 const pending = getPending(dana.id)
                 const sisa    = Number(dana.jumlah) - keluar
-                const p       = pct(keluar, Number(dana.jumlah))
-                const color   = sumberColor(dana.sumber)
                 return (
-                  <div
+                  <LedgerRow
                     key={dana.id}
-                    className="card-shell relative transition-[transform,box-shadow] duration-200 hover:-translate-y-[2px] hover:shadow-[0_16px_30px_-22px_rgba(24,36,30,.45)]"
-                  >
-                    <div className="absolute right-3 bottom-3 z-10 flex items-center gap-1">
-                      <button
-                        onClick={() => openEdit(dana)}
-                        title="Edit"
-                        aria-label="Edit dana"
-                        className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-[var(--surface-2)]"
-                        style={{ color: 'var(--text-muted)' }}
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        onClick={() => { setDeleteTarget(dana); setOpenDelete(true) }}
-                        title="Hapus"
-                        aria-label="Hapus dana"
-                        className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-[var(--danger-soft)]"
-                        style={{ color: 'var(--text-muted)' }}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                    <Link href={`/dana/${dana.id}`} className="flex flex-col gap-4 p-[22px]">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="label-caps text-[11px]" style={{ color: 'var(--text-muted)' }}>{formatTanggal(dana.tanggal)}</span>
-                        <SolidBadge color={color}>{dana.sumber}</SolidBadge>
-                      </div>
-                      <div>
-                        <h3 className="text-[25px] leading-[1.15] tracking-[-0.01em]" style={{ color: 'var(--text)', textWrap: 'pretty' }}>
-                          {dana.nama_dana}
-                        </h3>
-                        {dana.keterangan && (
-                          <div className="mt-1.5 text-[12.5px]" style={{ color: 'var(--text-muted)' }}>
-                            {dana.keterangan}
-                          </div>
-                        )}
-                      </div>
-                      <div>
-                        <div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>Sisa saldo</div>
-                        <div className="serif mt-[2px] text-[32px] tracking-[-0.02em] whitespace-nowrap" style={{ color: sisa < 0 ? 'var(--danger)' : 'var(--text)' }}>
-                          Rp {formatRp(sisa)}
-                        </div>
-                      </div>
-                      <ProgressBar used={keluar} total={Number(dana.jumlah)} color={color} />
-                      <div className="rule-dashed grid grid-cols-2 gap-[10px] pt-[14px] pr-16">
-                        <div>
-                          <div className="text-[11.5px]" style={{ color: 'var(--text-muted)' }}>Masuk</div>
-                          <div className="cu-mono mt-[3px] text-[13px] font-semibold whitespace-nowrap">Rp {formatRp(Number(dana.jumlah))}</div>
-                        </div>
-                        <div>
-                          <div className="text-[11.5px]" style={{ color: 'var(--text-muted)' }}>Terpakai · {String(p).replace('.', ',')}%</div>
-                          <div className="cu-mono mt-[3px] text-[13px] font-semibold whitespace-nowrap">Rp {formatRp(keluar)}</div>
-                        </div>
-                      </div>
-                      {pending > 0 && (
-                        <div className="-mt-2 text-[12px]" style={{ color: 'var(--status-wait-fg)' }}>
-                          Rp {formatRp(pending)} menunggu persetujuan
-                        </div>
-                      )}
-                    </Link>
-                  </div>
+                    date={dana.tanggal}
+                    title={
+                      <Link href={`/dana/${dana.id}`} className="hover:underline underline-offset-2">
+                        {dana.nama_dana}
+                      </Link>
+                    }
+                    dotColor={sumberColor(dana.sumber)}
+                    meta={
+                      <>
+                        {dana.sumber} · sisa{' '}
+                        <span className="cu-mono" style={{ color: sisa < 0 ? 'var(--danger)' : undefined }}>Rp {formatRp(sisa)}</span>
+                        {dana.keterangan && <> · {dana.keterangan}</>}
+                      </>
+                    }
+                    status={pending > 0 ? <StatusBadge status="pending" /> : null}
+                    amount={`+Rp ${formatRp(Number(dana.jumlah))}`}
+                    amountColor="var(--accent)"
+                    actions={
+                      <>
+                        <RowAction label={`Edit ${dana.nama_dana}`} onClick={() => openEdit(dana)}>
+                          <Pencil className="h-3.5 w-3.5" aria-hidden />
+                        </RowAction>
+                        <RowAction label={`Hapus ${dana.nama_dana}`} tone="danger" onClick={() => { setDeleteTarget(dana); setOpenDelete(true) }}>
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                        </RowAction>
+                      </>
+                    }
+                  />
                 )
               })}
             </div>
-            <div
-              className="flex items-center justify-between px-4 py-2.5 card-shell"
-            >
-              <span className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
-                Menampilkan {((currentPage - 1) * itemsPerPage) + 1}–{Math.min(currentPage * itemsPerPage, totalItems)} dari {totalItems}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-1">
+              <span className="text-[12px] whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
+                Menampilkan {startIndex + 1}–{Math.min(endIndex, totalItems)} dari {totalItems} dompet
               </span>
-              <PaginationControls
-                currentPage={currentPage}
-                totalPages={totalPages}
-                onPageChange={goToPage}
-                itemsPerPage={itemsPerPage}
-                onItemsPerPageChange={setItemsPerPage}
-                totalItems={totalItems}
-                showItemsPerPage
-              />
+              <CompactPagination currentPage={currentPage} totalPages={totalPages} onPageChange={goToPage} />
             </div>
-          </>
+          </div>
         )}
       </div>
       )}
@@ -335,18 +269,18 @@ export function DanaClient({ danaList, pengeluaranList, sumberList, bukuId, buku
               </div>
             )}
             <div>
-              <Label className="mb-[7px] block text-[12.5px] font-semibold" style={{ color: 'var(--text-2)' }}>Nama Dana *</Label>
+              <Label className="mb-2 block">Nama Dana *</Label>
               <Input placeholder="cth: Dana DIPA Semester Ganjil 2026" value={form.nama_dana} onChange={e => setForm(f => ({ ...f, nama_dana: e.target.value }))} className="text-[14px]" />
             </div>
             <div className={editTarget ? '' : 'grid grid-cols-2 gap-3'}>
               {!editTarget && (
                 <div>
-                  <Label className="mb-[7px] block text-[12.5px] font-semibold" style={{ color: 'var(--text-2)' }}>Saldo Awal</Label>
+                  <Label className="mb-2 block">Saldo Awal</Label>
                   <Input type="number" placeholder="0" value={form.jumlah} onChange={e => setForm(f => ({ ...f, jumlah: e.target.value }))} className="text-[14px]" />
                 </div>
               )}
               <div>
-                <Label className="mb-[7px] block text-[12.5px] font-semibold" style={{ color: 'var(--text-2)' }}>Tanggal *</Label>
+                <Label className="mb-2 block">Tanggal *</Label>
                 <Input type="date" value={form.tanggal} onChange={e => setForm(f => ({ ...f, tanggal: e.target.value }))} className="text-[14px]" />
               </div>
             </div>
@@ -356,20 +290,20 @@ export function DanaClient({ danaList, pengeluaranList, sumberList, bukuId, buku
               </p>
             )}
             <div>
-              <Label className="mb-[7px] block text-[12.5px] font-semibold" style={{ color: 'var(--text-2)' }}>Sumber Dana *</Label>
+              <Label className="mb-2 block">Sumber Dana *</Label>
               <Select
                 value={form.sumber}
                 onValueChange={v => setForm(f => ({ ...f, sumber: v ?? '' }))}
                 items={Object.fromEntries(sumberList.map(s => [s.nama, s.nama]))}
               >
-                <SelectTrigger className="text-[14px]"><SelectValue placeholder="Pilih sumber dana" /></SelectTrigger>
+                <SelectTrigger className="w-full"><SelectValue placeholder="Pilih sumber dana" /></SelectTrigger>
                 <SelectContent>
                   {sumberList.map(s => <SelectItem key={s.id} value={s.nama}>{s.nama}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label className="mb-[7px] block text-[12.5px] font-semibold" style={{ color: 'var(--text-2)' }}>Keterangan</Label>
+              <Label className="mb-2 block">Keterangan</Label>
               <Textarea placeholder="Keterangan tambahan (opsional)" rows={2} value={form.keterangan} onChange={e => setForm(f => ({ ...f, keterangan: e.target.value }))} className="text-[13px]" />
             </div>
           </div>

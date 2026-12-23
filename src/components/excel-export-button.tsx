@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useCallback } from 'react'
-import { Button } from '@/components/ui/button'
+import { BarButton } from '@/components/layout/Topbar'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -74,28 +74,22 @@ export function ExcelExportButton({
 
   const getLabel = () => {
     switch (type) {
-      case 'dana': return 'Export Dana'
-      case 'pengeluaran': return 'Export Pengeluaran'
-      case 'laporan': return 'Export Laporan'
-      default: return 'Export'
+      case 'dana': return 'Ekspor Dana'
+      case 'pengeluaran': return 'Ekspor Pengeluaran'
+      case 'laporan': return 'Ekspor Laporan'
+      default: return 'Ekspor'
     }
   }
 
   return (
-    <Button
-      variant="outline"
-      size="sm"
-      className="gap-2"
-      onClick={handleExport}
-      disabled={isLoading}
-    >
+    <BarButton onClick={handleExport} disabled={isLoading}>
       {isLoading ? (
         <Loader2 className="w-4 h-4 animate-spin" />
       ) : (
         <FileSpreadsheet className="w-4 h-4" />
       )}
-      {isLoading ? 'Mengeksport...' : getLabel()}
-    </Button>
+      {isLoading ? 'Mengekspor…' : getLabel()}
+    </BarButton>
   )
 }
 
@@ -144,7 +138,7 @@ export function ExcelExportDropdown({
         className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-8 px-3"
       >
         <FileSpreadsheet className="w-4 h-4" />
-        Export Excel
+        Ekspor Excel
         <ChevronDown className="w-3 h-3" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

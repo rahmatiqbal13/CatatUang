@@ -49,10 +49,10 @@ export function SaldoHero({
         </div>
         <div>
           <div className="label-caps text-[11px]" style={{ color: 'var(--text-muted)' }}>Realisasi</div>
-          <div className="serif mt-2 text-[44px] leading-none tracking-[-0.02em]" style={{ color: 'var(--keluar)' }}>
+          <div className="serif mt-2 text-[44px] leading-none tracking-[-0.02em]" style={{ color: 'var(--text)' }}>
             {realisasi.toFixed(1).replace('.', ',')}%
           </div>
-          <div className="mt-1 text-[12.5px]" style={{ color: 'var(--text-muted)' }}>dari total dana masuk</div>
+          <div className="mt-1 text-[13px]" style={{ color: 'var(--text-muted)' }}>dari total dana masuk</div>
         </div>
       </div>
 
@@ -64,7 +64,7 @@ export function SaldoHero({
       <div className="grid gap-[18px]" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))' }}>
         {legend.map(l => (
           <div key={l.label} className="flex flex-col gap-[5px]">
-            <div className="flex items-center gap-2 text-[12.5px]" style={{ color: 'var(--text-2)' }}>
+            <div className="flex items-center gap-2 text-[13px]" style={{ color: 'var(--text-2)' }}>
               <span className="h-[10px] w-[10px] rounded-[3px]" style={{ background: l.color }} />
               {l.label}
             </div>

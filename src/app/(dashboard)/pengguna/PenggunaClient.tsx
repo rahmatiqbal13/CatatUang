@@ -11,10 +11,11 @@ import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { toast } from 'sonner'
-import { Plus, Trash2, Loader2, UserRound } from 'lucide-react'
+import { Plus, Trash2, Loader2 } from 'lucide-react'
 import { Topbar, BarButton } from '@/components/layout/Topbar'
 import { TableWrap, Th, Td } from '@/components/ui/TableWrap'
-import { SolidBadge } from '@/components/ui/StatusBadge'
+import { SolidBadge, StatusBadge } from '@/components/ui/StatusBadge'
+import { FilterTabs, SearchPill, LedgerSummary, RowAction } from '@/components/ui/LedgerRow'
 import { palette } from '@/lib/tokens'
 
 type Props = { profiles: Profile[]; currentUserId: string }
@@ -35,6 +36,8 @@ export function PenggunaClient({ profiles, currentUserId }: Props) {
   const [form, setForm] = useState<FormData>(emptyForm)
   const [saving, setSaving] = useState(false)
   const [updatingId, setUpdatingId] = useState<string | null>(null)
+  const [tab, setTab] = useState<'semua' | 'aktif' | 'nonaktif'>('semua')
+  const [search, setSearch] = useState('')
 
   function refresh() { startTransition(() => router.refresh()) }
 
@@ -104,111 +107,136 @@ export function PenggunaClient({ profiles, currentUserId }: Props) {
     refresh()
   }
 
+  const activeCount = profiles.filter(p => p.is_active).length
+  const superCount = profiles.filter(p => p.role === 'super_admin').length
+  const q = search.trim().toLowerCase()
+  const shown = profiles.filter(p =>
+    (tab === 'semua' || (tab === 'aktif') === p.is_active) &&
+    (!q || p.nama.toLowerCase().includes(q) || (p.email ?? '').toLowerCase().includes(q))
+  )
+
   return (
     <div className="animate-fade-in">
       <Topbar
+        crumb="Administrasi / Pengguna"
         title="Pengguna"
-        subtitle={`${profiles.length} akun terdaftar`}
-        action={<BarButton variant="primary" onClick={() => { setForm(emptyForm); setOpenAdd(true) }}><Plus className="w-3.5 h-3.5 inline -mt-0.5 mr-1" />Pengguna</BarButton>}
+        subtitle="Siapa yang bisa membuka dan mengubah buku kas"
+        action={
+          <BarButton variant="primary" onClick={() => { setForm(emptyForm); setOpenAdd(true) }}>
+            <Plus className="h-4 w-4" /> Tambah pengguna
+          </BarButton>
+        }
       />
 
       <div className="cu-page">
-        <div className="card-shell overflow-hidden">
-          {profiles.length === 0 ? (
+        <div className="flex flex-wrap items-center gap-[10px]">
+          <FilterTabs
+            tabs={[
+              { id: 'semua' as const, label: 'Semua', count: profiles.length },
+              { id: 'aktif' as const, label: 'Aktif', count: activeCount },
+              { id: 'nonaktif' as const, label: 'Nonaktif', count: profiles.length - activeCount },
+            ]}
+            active={tab}
+            onChange={setTab}
+          />
+          <span className="hidden flex-[1_1_0] md:block" />
+          <SearchPill value={search} onChange={setSearch} placeholder="Cari nama atau email" />
+        </div>
+        <LedgerSummary>
+          {profiles.length} pengguna · {superCount} super admin · {profiles.length - activeCount} nonaktif
+        </LedgerSummary>
+
+        <div className="card-shell px-6 pt-2 pb-3">
+          {shown.length === 0 ? (
             <div className="py-16 text-center text-[13px]" style={{ color: 'var(--text-muted)' }}>
-              Belum ada pengguna
+              {profiles.length ? 'Tidak ada pengguna yang cocok' : 'Belum ada pengguna'}
             </div>
           ) : (
-            <TableWrap minWidth={520}>
+            <TableWrap minWidth={640}>
               <table className="w-full border-collapse">
                 <thead>
                   <tr>
-                    <Th>Nama</Th>
-                    <Th>Email</Th>
+                    <Th>Pengguna</Th>
                     <Th width={170}>Peran</Th>
-                    <Th width={110}>Status</Th>
-                    <Th width={110}>Dibuat</Th>
-                    <Th width={50}></Th>
+                    <Th width={130}>Dibuat</Th>
+                    <Th width={120}>Status</Th>
+                    <Th width={48}></Th>
                   </tr>
                 </thead>
                 <tbody>
-                  {profiles.map(profile => (
-                    <tr key={profile.id}>
-                      <Td>
-                        <div className="flex items-center gap-2">
-                          <UserRound className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text-muted)' }} />
-                          <span className="font-bold text-[12.5px] whitespace-nowrap" style={{ color: 'var(--text)' }}>
-                            {profile.nama}
-                          </span>
-                          {profile.id === currentUserId && (
-                            <SolidBadge color={palette.ink}>Anda</SolidBadge>
-                          )}
-                        </div>
-                      </Td>
-                      <Td>
-                        <span className="text-[12px] whitespace-nowrap" style={{ color: 'var(--text-2)' }}>
-                          {profile.email || '—'}
-                        </span>
-                      </Td>
-                      <Td>
-                        <Select
-                          value={profile.role}
-                          onValueChange={v => v && handleRoleChange(profile, v as UserRole)}
-                          items={roleLabels}
-                        >
-                          <SelectTrigger
-                            className="h-[26px] text-[10px] font-bold uppercase tracking-[0.1em] w-36 whitespace-nowrap"
-                            disabled={updatingId === profile.id}
-                            style={{
-                              background: profile.role === 'super_admin' ? palette.red : palette.blue,
-                              color: '#ffffff',
-                              border: 'none',
-                            }}
+                  {shown.map(profile => {
+                    const self = profile.id === currentUserId
+                    const initials = profile.nama.split(/\s+/).filter(w => /^[A-Za-z]/.test(w)).slice(0, 2).map(w => w[0]).join('').toUpperCase()
+                    return (
+                      <tr key={profile.id}>
+                        <Td>
+                          <div className="flex items-center gap-3">
+                            <span
+                              aria-hidden
+                              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold"
+                              style={{ background: profile.role === 'super_admin' ? 'var(--danger-soft)' : 'var(--accent-100)', color: profile.role === 'super_admin' ? 'var(--danger)' : 'var(--brand)' }}
+                            >
+                              {initials || '?'}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 text-[14px] font-semibold whitespace-nowrap" style={{ color: 'var(--text)' }}>
+                                {profile.nama}
+                                {self && <SolidBadge color={palette.ink}>Anda</SolidBadge>}
+                              </div>
+                              <div className="truncate text-[12px]" style={{ color: 'var(--text-muted)' }}>{profile.email || '—'}</div>
+                            </div>
+                          </div>
+                        </Td>
+                        <Td>
+                          <Select
+                            value={profile.role}
+                            onValueChange={v => v && handleRoleChange(profile, v as UserRole)}
+                            items={roleLabels}
                           >
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="super_admin">Super Admin</SelectItem>
-                            <SelectItem value="admin">Admin</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </Td>
-                      <Td>
-                        <button
-                          onClick={() => handleToggleActive(profile)}
-                          disabled={updatingId === profile.id || profile.id === currentUserId}
-                          className="text-[12px] font-bold whitespace-nowrap"
-                          style={{
-                            color: profile.is_active ? 'var(--data-green)' : 'var(--text-dim)',
-                            cursor: profile.id === currentUserId ? 'not-allowed' : 'pointer',
-                            opacity: profile.id === currentUserId ? 0.6 : 1,
-                          }}
-                          title={profile.id === currentUserId ? 'Tidak bisa nonaktifkan akun sendiri' : 'Klik untuk ubah status'}
-                        >
-                          {profile.is_active ? 'Aktif' : 'Nonaktif'}
-                        </button>
-                      </Td>
-                      <Td>
-                        <span className="whitespace-nowrap tabular-nums text-[11.5px]" style={{ color: 'var(--text-2)' }}>
-                          {formatTanggal(profile.created_at)}
-                        </span>
-                      </Td>
-                      <Td>
-                        <button
-                          onClick={() => { setDelTarget(profile); setOpenDel(true) }}
-                          disabled={profile.id === currentUserId}
-                          className="w-6 h-6 flex items-center justify-center hover:bg-[var(--surface-hover)]"
-                          style={{ color: 'var(--text-muted)', opacity: profile.id === currentUserId ? 0.4 : 1 }}
-                        >
-                          <Trash2 className="w-3 h-3" />
-                        </button>
-                      </Td>
-                    </tr>
-                  ))}
+                            <SelectTrigger
+                              className="h-9 w-40 rounded-full text-[14px]"
+                              disabled={updatingId === profile.id}
+                              aria-label={`Peran ${profile.nama}`}
+                            >
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="super_admin">Super Admin</SelectItem>
+                              <SelectItem value="admin">Admin</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </Td>
+                        <Td>
+                          <span className="text-[13px] whitespace-nowrap" style={{ color: 'var(--text-2)' }}>
+                            {formatTanggal(profile.created_at)}
+                          </span>
+                        </Td>
+                        <Td>
+                          <button
+                            onClick={() => handleToggleActive(profile)}
+                            disabled={updatingId === profile.id || self}
+                            className="disabled:cursor-not-allowed"
+                            title={self ? 'Tidak bisa nonaktifkan akun sendiri' : profile.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+                            aria-label={`${profile.is_active ? 'Nonaktifkan' : 'Aktifkan'} ${profile.nama}`}
+                          >
+                            <StatusBadge status={profile.is_active ? 'aktif' : 'nonaktif'} />
+                          </button>
+                        </Td>
+                        <Td>
+                          {!self && (
+                            <RowAction label={`Hapus ${profile.nama}`} tone="danger" onClick={() => { setDelTarget(profile); setOpenDel(true) }}>
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                            </RowAction>
+                          )}
+                        </Td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </TableWrap>
           )}
+          <p className="pt-3 text-[12px]" style={{ color: 'var(--text-muted)' }}>Menampilkan {shown.length} pengguna</p>
         </div>
       </div>
 
@@ -220,24 +248,24 @@ export function PenggunaClient({ profiles, currentUserId }: Props) {
           </DialogHeader>
           <div className="space-y-3 py-1">
             <div>
-              <Label className="text-[12px] font-medium mb-1 block" style={{ color: 'var(--text-2)' }}>Nama *</Label>
+              <Label className="mb-2 block">Nama *</Label>
               <Input value={form.nama} onChange={e => setForm(f => ({ ...f, nama: e.target.value }))} className="text-[14px]" />
             </div>
             <div>
-              <Label className="text-[12px] font-medium mb-1 block" style={{ color: 'var(--text-2)' }}>Email *</Label>
+              <Label className="mb-2 block">Email *</Label>
               <Input type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} className="text-[14px]" />
             </div>
             <div>
-              <Label className="text-[12px] font-medium mb-1 block" style={{ color: 'var(--text-2)' }}>Password Awal *</Label>
+              <Label className="mb-2 block">Password Awal *</Label>
               <Input type="password" value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} className="text-[14px]" />
               <p className="text-[11px] mt-1.5" style={{ color: 'var(--text-muted)' }}>
                 Minimal 6 karakter. Pengguna bisa menggantinya sendiri lewat Pengaturan.
               </p>
             </div>
             <div>
-              <Label className="text-[12px] font-medium mb-1 block" style={{ color: 'var(--text-2)' }}>Role *</Label>
+              <Label className="mb-2 block">Role *</Label>
               <Select value={form.role} onValueChange={v => v && setForm(f => ({ ...f, role: v as UserRole }))} items={roleLabels}>
-                <SelectTrigger className="text-[14px]"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="admin">Admin</SelectItem>
                   <SelectItem value="super_admin">Super Admin</SelectItem>

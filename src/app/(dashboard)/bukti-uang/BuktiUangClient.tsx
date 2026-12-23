@@ -8,6 +8,7 @@ import { handleSupabaseError } from '@/lib/error-handler'
 import { generateNomor } from '@/lib/nomorDokumen'
 import type { BuktiUang, JenisBuktiUang } from '@/lib/types'
 import { Topbar, BarButton } from '@/components/layout/Topbar'
+import { FilterTabs, SearchPill, LedgerSummary } from '@/components/ui/LedgerRow'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -78,7 +79,7 @@ export function BuktiUangClient({ buktiList }: Props) {
     setOpenForm(true)
   }
 
-  // The mobile quick-add sheet links here with ?baru=1.
+  // Deep links may open the add form directly with ?baru=1.
   const wantsNew = searchParams.get('baru') === '1'
   useEffect(() => {
     if (!wantsNew) return
@@ -172,14 +173,22 @@ export function BuktiUangClient({ buktiList }: Props) {
     router.refresh()
   }
 
-  const selected = buktiList.find(b => b.id === selectedId) ?? buktiList[0]
+  const [jenisTab, setJenisTab] = useState<'semua' | JenisBuktiUang>('semua')
+  const [search, setSearch] = useState('')
+  const q = search.trim().toLowerCase()
+  const shown = buktiList.filter(b =>
+    (jenisTab === 'semua' || b.jenis === jenisTab) &&
+    (!q || [b.nomor, b.penerima_nama, b.pemberi_nama, b.keperluan].some(v => v.toLowerCase().includes(q)))
+  )
+  const selected = shown.find(b => b.id === selectedId) ?? shown[0]
+  const countPenerimaan = buktiList.filter(b => b.jenis === 'penerimaan').length
 
   return (
     <div className="animate-fade-in">
       <Topbar
         crumb="Arsip / Bukti Uang"
         title="Bukti Uang"
-        subtitle={`${buktiList.length} bukti penerimaan / serah terima`}
+        subtitle="Kuitansi penerimaan dan serah terima uang"
         action={
           <BarButton variant="primary" onClick={openAdd}>
             <Plus className="h-4 w-4" /> Terbitkan bukti
@@ -188,33 +197,54 @@ export function BuktiUangClient({ buktiList }: Props) {
       />
 
       <div className="cu-page">
+        {buktiList.length > 0 && (
+          <>
+            <div className="flex flex-wrap items-center gap-[10px]">
+              <FilterTabs
+                tabs={[
+                  { id: 'semua' as const, label: 'Semua', count: buktiList.length },
+                  { id: 'penerimaan' as const, label: 'Penerimaan', count: countPenerimaan },
+                  { id: 'serah_terima' as const, label: 'Serah terima', count: buktiList.length - countPenerimaan },
+                ]}
+                active={jenisTab}
+                onChange={setJenisTab}
+              />
+              <span className="hidden flex-[1_1_0] md:block" />
+              <SearchPill value={search} onChange={setSearch} placeholder="Cari nomor, nama, keperluan" />
+            </div>
+            <LedgerSummary>
+              {shown.length} bukti · {formatRupiah(shown.reduce((s, b) => s + Number(b.jumlah), 0))}
+            </LedgerSummary>
+          </>
+        )}
         {!selected ? (
           <div className="card-shell serif py-16 text-center text-[19px] italic" style={{ color: 'var(--text-2)' }}>
-            Belum ada bukti penerimaan atau serah terima uang.
+            {buktiList.length ? 'Tidak ada bukti yang cocok.' : 'Belum ada bukti penerimaan atau serah terima uang.'}
           </div>
         ) : (
           <div className="grid items-start gap-6 md:grid-cols-[minmax(240px,300px)_1fr]">
             {/* Index */}
             <div className="flex flex-col gap-2">
-              {buktiList.map(b => {
+              {shown.map(b => {
                 const on = b.id === selected.id
                 return (
                   <button
                     key={b.id}
                     onClick={() => setSelectedId(b.id)}
-                    className="flex flex-col gap-[6px] rounded-[14px] border px-4 py-[14px] text-left transition-colors"
-                    style={{ borderColor: on ? '#9DBBA8' : 'var(--divider)', background: on ? 'var(--accent-100)' : 'var(--surface)' }}
+                    aria-pressed={on}
+                    className="flex flex-col gap-[6px] rounded-2xl border px-4 py-[14px] text-left transition-colors"
+                    style={{ borderColor: on ? '#9DBBA8' : 'var(--border-hairline)', background: on ? 'var(--accent-100)' : 'var(--surface-elev)' }}
                   >
                     <div className="flex w-full justify-between gap-2">
-                      <span className="cu-mono text-[12.5px] font-semibold">{b.nomor}</span>
-                      <span className="label-caps text-[10.5px]" style={{ color: b.jenis === 'penerimaan' ? 'var(--accent)' : 'var(--data-blue)' }}>
+                      <span className="cu-mono text-[13px] font-semibold">{b.nomor}</span>
+                      <span className="label-caps text-[11px]" style={{ color: b.jenis === 'penerimaan' ? 'var(--accent)' : 'var(--data-blue)' }}>
                         {b.jenis === 'penerimaan' ? 'Penerimaan' : 'Serah terima'}
                       </span>
                     </div>
                     <div className="text-[14px] font-semibold">{b.penerima_nama}</div>
-                    <div className="flex w-full justify-between text-[12.5px]" style={{ color: 'var(--text-muted)' }}>
+                    <div className="flex w-full items-baseline justify-between gap-2 text-[13px]" style={{ color: 'var(--text-muted)' }}>
                       <span>{formatTanggal(b.tanggal)}</span>
-                      <span className="cu-mono font-semibold" style={{ color: 'var(--text)' }}>{formatRupiah(Number(b.jumlah))}</span>
+                      <span className="cu-mono text-[16px] font-semibold whitespace-nowrap" style={{ color: 'var(--text)' }}>{formatRupiah(Number(b.jumlah))}</span>
                     </div>
                   </button>
                 )
@@ -310,9 +340,9 @@ export function BuktiUangClient({ buktiList }: Props) {
           </DialogHeader>
           <div className="space-y-3 py-1">
             <div>
-              <Label className="mb-[7px] block text-[12.5px] font-semibold" style={{ color: 'var(--text-2)' }}>Jenis Bukti *</Label>
+              <Label className="mb-2 block">Jenis Bukti *</Label>
               <Select value={form.jenis} onValueChange={handlePickJenis} items={JENIS_LABEL}>
-                <SelectTrigger className="text-[14px]"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="penerimaan">{JENIS_LABEL.penerimaan}</SelectItem>
                   <SelectItem value="serah_terima">{JENIS_LABEL.serah_terima}</SelectItem>
@@ -321,44 +351,44 @@ export function BuktiUangClient({ buktiList }: Props) {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="mb-[7px] block text-[12.5px] font-semibold" style={{ color: 'var(--text-2)' }}>Nomor *</Label>
-                <Input value={form.nomor} disabled className="text-[14px]" />
+                <Label className="mb-2 block">Nomor *</Label>
+                <Input value={form.nomor} disabled />
               </div>
               <div>
-                <Label className="mb-[7px] block text-[12.5px] font-semibold" style={{ color: 'var(--text-2)' }}>Tanggal *</Label>
+                <Label className="mb-2 block">Tanggal *</Label>
                 <Input type="date" value={form.tanggal} onChange={e => setForm(f => ({ ...f, tanggal: e.target.value }))} className="text-[14px]" />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="mb-[7px] block text-[12.5px] font-semibold" style={{ color: 'var(--text-2)' }}>Nama Pemberi *</Label>
+                <Label className="mb-2 block">Nama Pemberi *</Label>
                 <Input value={form.pemberi_nama} onChange={e => setForm(f => ({ ...f, pemberi_nama: e.target.value }))} className="text-[14px]" />
               </div>
               <div>
-                <Label className="mb-[7px] block text-[12.5px] font-semibold" style={{ color: 'var(--text-2)' }}>Jabatan Pemberi</Label>
+                <Label className="mb-2 block">Jabatan Pemberi</Label>
                 <Input value={form.pemberi_jabatan} onChange={e => setForm(f => ({ ...f, pemberi_jabatan: e.target.value }))} className="text-[14px]" />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="mb-[7px] block text-[12.5px] font-semibold" style={{ color: 'var(--text-2)' }}>Nama Penerima *</Label>
+                <Label className="mb-2 block">Nama Penerima *</Label>
                 <Input value={form.penerima_nama} onChange={e => setForm(f => ({ ...f, penerima_nama: e.target.value }))} className="text-[14px]" />
               </div>
               <div>
-                <Label className="mb-[7px] block text-[12.5px] font-semibold" style={{ color: 'var(--text-2)' }}>Jabatan Penerima</Label>
+                <Label className="mb-2 block">Jabatan Penerima</Label>
                 <Input value={form.penerima_jabatan} onChange={e => setForm(f => ({ ...f, penerima_jabatan: e.target.value }))} className="text-[14px]" />
               </div>
             </div>
             <div>
-              <Label className="mb-[7px] block text-[12.5px] font-semibold" style={{ color: 'var(--text-2)' }}>Jumlah *</Label>
+              <Label className="mb-2 block">Jumlah *</Label>
               <Input type="number" placeholder="0" value={form.jumlah} onChange={e => setForm(f => ({ ...f, jumlah: e.target.value }))} className="text-[14px]" />
             </div>
             <div>
-              <Label className="mb-[7px] block text-[12.5px] font-semibold" style={{ color: 'var(--text-2)' }}>Keperluan *</Label>
+              <Label className="mb-2 block">Keperluan *</Label>
               <Input value={form.keperluan} onChange={e => setForm(f => ({ ...f, keperluan: e.target.value }))} className="text-[14px]" />
             </div>
             <div>
-              <Label className="mb-[7px] block text-[12.5px] font-semibold" style={{ color: 'var(--text-2)' }}>Catatan</Label>
+              <Label className="mb-2 block">Catatan</Label>
               <Textarea placeholder="Catatan tambahan (opsional)" rows={2} value={form.catatan} onChange={e => setForm(f => ({ ...f, catatan: e.target.value }))} className="text-[13px]" />
             </div>
           </div>

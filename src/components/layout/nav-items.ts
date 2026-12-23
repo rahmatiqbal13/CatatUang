@@ -38,7 +38,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
 export const NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap(g => g.items)
 
 /** Routes behind the mobile "Lainnya" tab (the rest have their own tab). */
-export const MORE_PATHS = ['/peminjaman', '/bukti-uang', '/nota', '/laporan', '/master-data', '/pengguna', '/pengaturan']
+export const MORE_PATHS = ['/peminjaman', '/bukti-uang', '/nota', '/master-data', '/pengguna', '/pengaturan']
 
 /** Paths that carry the active book in ?buku= — must match the existing repo constant. */
 export const BOOK_SCOPED_PATHS = ['/dashboard', '/dana', '/pengeluaran', '/peminjaman', '/laporan']

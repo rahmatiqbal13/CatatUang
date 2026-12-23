@@ -25,7 +25,7 @@ export function RecentList({ rows }: { rows: RecentRow[] }) {
               <span
                 aria-hidden
                 className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full text-[15px] font-bold"
-                style={{ background: r.masuk ? 'var(--accent-100)' : 'var(--danger-soft)', color }}
+                style={{ background: r.masuk ? 'var(--accent-100)' : 'var(--danger-soft)', color: r.masuk ? 'var(--brand)' : 'var(--danger)' }}
               >
                 {r.masuk ? '+' : '−'}
               </span>
@@ -33,7 +33,7 @@ export function RecentList({ rows }: { rows: RecentRow[] }) {
                 <div className="truncate text-[14px] font-semibold">{r.uraian}</div>
                 <div className="mt-[2px] text-[12px]" style={{ color: 'var(--text-muted)' }}>{r.meta}</div>
               </div>
-              <span className="cu-mono text-[13.5px] font-semibold whitespace-nowrap" style={{ color }}>
+              <span className="cu-mono text-[14px] font-semibold whitespace-nowrap" style={{ color }}>
                 {r.masuk ? '+' : '−'}Rp {formatRp(r.jumlah)}
               </span>
             </div>

@@ -1,4 +1,4 @@
-/** Buku Kas design tokens shared by every CatatUang screen. */
+/** Buku Kas design tokens shared by every PennyLog screen. */
 
 import type { CSSProperties } from 'react'
 
@@ -10,6 +10,7 @@ export const palette = {
   amber: '#A8741F',
   teal: '#2F7F80',
   rust: '#C0562E',
+  orange: '#B0632A',
   brand: '#1E4D3A',
   grey: '#6F766F',
   ink: '#18241E',
@@ -48,7 +49,7 @@ export const sumberColor = (sumber: string): string =>
 const namedKategoriColor: Record<string, string> = {
   'atk & perlengkapan kantor': palette.blue,
   'belanja barang': palette.blue,
-  'perjalanan dinas': palette.red,
+  'perjalanan dinas': palette.orange,
   'honor & jasa': palette.purple,
   honorarium: palette.purple,
   'konsumsi & akomodasi': palette.amber,
@@ -73,7 +74,7 @@ export const statusStyle: Record<StatusKind, { bg: string; fg: string }> = {
 
 /** Ink colour for the rubber-stamp status label (outlined, slightly rotated). */
 export const stampColor: Record<StatusKind, string> = {
-  wait: '#A8741F',
+  wait: '#7A5312',
   ok: '#2E7650',
   no: '#B03A26',
 }
@@ -82,7 +83,7 @@ export const stampColor: Record<StatusKind, string> = {
 export const statusKind = (s: string): StatusKind => {
   const v = s.toLowerCase()
   if (['approved', 'lunas', 'aktif', 'dibayar', 'selesai'].includes(v)) return 'ok'
-  if (['rejected', 'ditolak', 'dibatalkan'].includes(v)) return 'no'
+  if (['rejected', 'ditolak', 'dibatalkan', 'nonaktif'].includes(v)) return 'no'
   return 'wait'
 }
 
@@ -93,8 +94,10 @@ export const statusLabel = (s: string): string => {
     pending: 'Menunggu',
     rejected: 'Ditolak',
     lunas: 'Lunas',
-    belum_lunas: 'Belum Lunas',
+    belum_lunas: 'Dipinjam',
     belum_dibayar: 'Belum Dibayar',
+    aktif: 'Aktif',
+    nonaktif: 'Nonaktif',
   }
   return map[s] ?? s
 }

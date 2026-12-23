@@ -15,7 +15,7 @@ export function MobileHeader() {
       <span
         title={profile?.nama}
         className="flex h-[38px] w-[38px] items-center justify-center rounded-full text-[13px] font-bold"
-        style={{ background: 'var(--keluar)', color: 'var(--surface-elev)' }}
+        style={{ background: 'var(--brand)', color: 'var(--surface-elev)' }}
       >
         {profile ? initials(profile.nama) : ''}
       </span>

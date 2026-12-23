@@ -1,12 +1,12 @@
 import { stampColor, statusKind, statusLabel } from '@/lib/tokens'
 
-/** Rubber-stamp status label: outlined mono caps, slightly rotated. Pass the repo's raw status string. */
+/** Rubber-stamp status label: outlined mono caps. Pass the repo's raw status string. */
 export function StatusBadge({ status }: { status: string }) {
   const color = stampColor[statusKind(status)]
   return (
     <span
-      className="cu-mono inline-block rounded-[4px] px-2 py-[3px] text-[10.5px] font-bold uppercase tracking-[0.12em] whitespace-nowrap"
-      style={{ border: `1.5px solid ${color}`, color, transform: 'rotate(-2deg)' }}
+      className="cu-mono inline-block rounded-[4px] px-2 py-[3px] text-[11px] font-bold uppercase tracking-[0.12em] whitespace-nowrap"
+      style={{ border: `1.5px solid ${color}`, color }}
     >
       {statusLabel(status)}
     </span>

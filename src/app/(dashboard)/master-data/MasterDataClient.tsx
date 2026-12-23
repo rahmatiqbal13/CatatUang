@@ -6,23 +6,27 @@ import { createClient } from '@/lib/supabase/client'
 import type { Kategori, SumberDana } from '@/lib/types'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Topbar, BarButton } from '@/components/layout/Topbar'
-import { autoGrid, categoryColor, sumberColor } from '@/lib/tokens'
+import { categoryColor, sumberColor } from '@/lib/tokens'
+import { FilterTabs, SearchPill, LedgerSummary, RowAction } from '@/components/ui/LedgerRow'
 import { toast } from 'sonner'
-import { Loader2 } from 'lucide-react'
+import { Loader2, Pencil, Trash2, Plus } from 'lucide-react'
 
 type Props = { kategoriList: Kategori[]; sumberList: SumberDana[] }
 
 function MasterList({
-  title, items, tableName, onRefresh, colorFor,
+  title, items, tableName, onRefresh, colorFor, query, openAdd, setOpenAdd,
 }: {
   title: string
   items: { id: number; nama: string }[]
   tableName: string
   onRefresh: () => void
   colorFor: (nama: string) => string
+  query: string
+  openAdd: boolean
+  setOpenAdd: (v: boolean) => void
 }) {
   const supabase = createClient()
-  const [openAdd, setOpenAdd]   = useState(false)
+  const shown = items.filter(i => i.nama.toLowerCase().includes(query.trim().toLowerCase()))
   const [openEdit, setOpenEdit] = useState(false)
   const [openDel, setOpenDel]   = useState(false)
   const [editTarget, setEditTarget] = useState<{ id: number; nama: string } | null>(null)
@@ -67,35 +71,10 @@ function MasterList({
   }
 
   return (
-    <section className="card-shell">
-      {/* Card header */}
-      <header
-        className="flex items-center justify-between gap-3 px-[18px] py-[14px]"
-        style={{ borderBottom: '1px solid var(--border-hairline)' }}
-      >
-        <div>
-          <h2 className="text-[24px] tracking-[-0.01em]" style={{ color: 'var(--text)' }}>
-            {title}
-          </h2>
-          <p className="text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
-            {items.length} item terdaftar
-          </p>
-        </div>
-        <BarButton
-          variant="primary"
-          className="!px-2.5 !py-1.5 !text-[12px]"
-          onClick={() => setOpenAdd(v => !v)}
-        >
-          + Tambah
-        </BarButton>
-      </header>
-
+    <section className="card-shell px-6 pt-4 pb-3">
       {/* Inline add */}
       {openAdd && (
-        <div
-          className="flex items-center gap-2 px-[18px] py-[12px]"
-          style={{ borderBottom: '1px solid var(--border-hairline)', background: 'var(--surface-2)' }}
-        >
+        <div className="flex items-center gap-2 py-3" style={{ borderBottom: '1px solid var(--border-hairline)' }}>
           <input
             type="text"
             autoFocus
@@ -103,72 +82,58 @@ function MasterList({
             onChange={e => setInlineVal(e.target.value)}
             onKeyDown={e => {
               if (e.key === 'Enter') handleAdd()
+              if (e.key === 'Escape') setOpenAdd(false)
             }}
-            placeholder={`Tambah ${title.toLowerCase()}…`}
-            className="h-[32px] flex-1 px-2.5 text-[12.5px] outline-none"
-            style={{
-              background: 'var(--surface)',
-              border: '1px solid var(--divider)',
-              color: 'var(--text)',
-            }}
+            placeholder={`Nama ${title.toLowerCase()} baru`}
+            aria-label={`Nama ${title.toLowerCase()} baru`}
+            className="h-11 flex-1 rounded-[12px] px-4 text-[15px] outline-none focus:border-[var(--brand)]"
+            style={{ background: 'var(--surface-elev)', border: '1px solid var(--border-input)', color: 'var(--text)' }}
           />
-          <BarButton
-            variant="primary"
-            onClick={handleAdd}
-            disabled={saving || !inlineVal.trim()}
-            className="!px-3 !py-1.5 !text-[12px]"
-          >
-            {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Tambah'}
+          <BarButton variant="outline" onClick={() => { setOpenAdd(false); setInlineVal('') }}>Batal</BarButton>
+          <BarButton variant="primary" onClick={handleAdd} disabled={saving || !inlineVal.trim()}>
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Simpan'}
           </BarButton>
         </div>
       )}
 
+      <div
+        className="label-caps flex items-center justify-between py-3"
+        style={{ color: 'var(--text-muted)', borderBottom: '1px solid var(--border-hairline)' }}
+      >
+        <span>{title}</span>
+        <span>Aksi</span>
+      </div>
+
       {/* Items */}
-      {items.length === 0 ? (
-        <p className="py-10 text-center text-[12.5px]" style={{ color: 'var(--text-muted)' }}>
-          Belum ada data
+      {shown.length === 0 ? (
+        <p className="py-10 text-center text-[13px]" style={{ color: 'var(--text-muted)' }}>
+          {items.length ? 'Tidak ada yang cocok' : 'Belum ada data'}
         </p>
       ) : (
         <ul>
-          {items.map(item => (
-            <li
-              key={item.id}
-              className="row-rule last:border-b-0 group flex items-center justify-between gap-3 px-[18px] py-[11px]"
-            >
-              <span className="flex min-w-0 items-center gap-[10px]">
-                <span aria-hidden className="h-[10px] w-[10px] shrink-0" style={{ background: colorFor(item.nama) }} />
-                <span className="truncate text-[13.5px] font-semibold" style={{ color: 'var(--text)' }}>
+          {shown.map(item => (
+            <li key={item.id} className="row-rule flex items-center justify-between gap-3 py-[14px] last:border-b-0">
+              <span className="flex min-w-0 items-center gap-3">
+                <span aria-hidden className="h-[10px] w-[10px] shrink-0 rounded-[3px]" style={{ background: colorFor(item.nama) }} />
+                <span className="truncate text-[14px] font-semibold" style={{ color: 'var(--text)' }}>
                   {item.nama}
                 </span>
               </span>
-              <span className="flex shrink-0 items-center gap-3">
-                <span className="flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-                  <button
-                    onClick={() => { setEditTarget(item); setInputVal(item.nama); setOpenEdit(true) }}
-                    className="flex h-6 w-6 items-center justify-center transition-colors hover:bg-[var(--surface-2)]"
-                    style={{ color: 'var(--text-muted)' }}
-                    title="Edit"
-                  >
-                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M11.5 2.5l2 2L5 13H3v-2L11.5 2.5z" />
-                    </svg>
-                  </button>
-                  <button
-                    onClick={() => { setDelTarget(item); setOpenDel(true) }}
-                    className="flex h-6 w-6 items-center justify-center transition-colors hover:bg-[var(--surface-2)]"
-                    style={{ color: 'var(--text-muted)' }}
-                    title="Hapus"
-                  >
-                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M3 4h10M6 4V2.5h4V4M5 4l.5 9.5h5L11 4" />
-                    </svg>
-                  </button>
-                </span>
+              <span className="flex shrink-0 items-center gap-1">
+                <RowAction label={`Edit ${item.nama}`} onClick={() => { setEditTarget(item); setInputVal(item.nama); setOpenEdit(true) }}>
+                  <Pencil className="h-3.5 w-3.5" aria-hidden />
+                </RowAction>
+                <RowAction label={`Hapus ${item.nama}`} tone="danger" onClick={() => { setDelTarget(item); setOpenDel(true) }}>
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                </RowAction>
               </span>
             </li>
           ))}
         </ul>
       )}
+      <p className="pt-3 text-[12px]" style={{ color: 'var(--text-muted)' }}>
+        Menampilkan {shown.length} {title.toLowerCase()}
+      </p>
 
       {/* Edit Dialog */}
       <Dialog open={openEdit} onOpenChange={setOpenEdit}>
@@ -182,8 +147,9 @@ function MasterList({
             onChange={e => setInputVal(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && handleEdit()}
             autoFocus
-            className="h-[34px] w-full px-3 text-[13px] outline-none"
-            style={{ background: 'var(--surface)', border: '1px solid var(--divider)', color: 'var(--text)' }}
+            aria-label={`Nama ${title.toLowerCase()}`}
+            className="h-11 w-full rounded-[12px] px-4 text-[15px] outline-none focus:border-[var(--brand)]"
+            style={{ background: 'var(--surface-elev)', border: '1px solid var(--border-input)', color: 'var(--text)' }}
           />
           <DialogFooter>
             <BarButton variant="outline" onClick={() => setOpenEdit(false)} className="!text-[12.5px]">
@@ -229,27 +195,51 @@ export function MasterDataClient({ kategoriList, sumberList }: Props) {
   const [, startTransition] = useTransition()
   function refresh() { startTransition(() => router.refresh()) }
 
+  const [tab, setTab] = useState<'kategori' | 'sumber'>('kategori')
+  const [query, setQuery] = useState('')
+  const [openAdd, setOpenAdd] = useState(false)
+  const isKategori = tab === 'kategori'
+
   return (
     <div className="animate-fade-in">
-      <Topbar title="Master Data" subtitle="Kategori & sumber dana" />
+      <Topbar
+        crumb="Administrasi / Master Data"
+        title="Master Data"
+        subtitle="Kategori belanja dan sumber dana"
+        action={
+          <BarButton variant="primary" onClick={() => setOpenAdd(true)}>
+            <Plus className="h-4 w-4" /> {isKategori ? 'Tambah kategori' : 'Tambah sumber dana'}
+          </BarButton>
+        }
+      />
 
       <div className="cu-page">
-        <div style={autoGrid(280)}>
-          <MasterList
-            title="Kategori Pengeluaran"
-            items={kategoriList}
-            tableName="kategori"
-            onRefresh={refresh}
-            colorFor={categoryColor}
+        <div className="flex flex-wrap items-center gap-[10px]">
+          <FilterTabs
+            tabs={[
+              { id: 'kategori' as const, label: 'Kategori', count: kategoriList.length },
+              { id: 'sumber' as const, label: 'Sumber dana', count: sumberList.length },
+            ]}
+            active={tab}
+            onChange={t => { setTab(t); setOpenAdd(false); setQuery('') }}
           />
-          <MasterList
-            title="Sumber Dana"
-            items={sumberList}
-            tableName="sumber_dana"
-            onRefresh={refresh}
-            colorFor={sumberColor}
-          />
+          <span className="hidden flex-[1_1_0] md:block" />
+          <SearchPill value={query} onChange={setQuery} placeholder={isKategori ? 'Cari kategori' : 'Cari sumber dana'} />
         </div>
+        <LedgerSummary>
+          {isKategori ? `${kategoriList.length} kategori · dipakai saat mencatat pengeluaran` : `${sumberList.length} sumber dana · dipakai saat membuat dompet`}
+        </LedgerSummary>
+        <MasterList
+          key={tab}
+          title={isKategori ? 'Kategori' : 'Sumber dana'}
+          items={isKategori ? kategoriList : sumberList}
+          tableName={isKategori ? 'kategori' : 'sumber_dana'}
+          onRefresh={refresh}
+          colorFor={isKategori ? categoryColor : sumberColor}
+          query={query}
+          openAdd={openAdd}
+          setOpenAdd={setOpenAdd}
+        />
       </div>
     </div>
   )

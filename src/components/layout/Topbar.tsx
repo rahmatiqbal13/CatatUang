@@ -21,18 +21,19 @@ export function Topbar({
     <header className="cu-topbar">
       <div className="min-w-0 flex-[1_1_320px]">
         {back && <div className="mb-[10px]">{back}</div>}
-        {crumb && <div className="label-caps text-[11px]" style={{ color: 'var(--text-muted)' }}>{crumb}</div>}
+        {crumb && <div className="label-caps hidden text-[11px] md:block" style={{ color: 'var(--text-muted)' }}>{crumb}</div>}
         <h1
-          className="mt-2 text-[34px] leading-[1.08] tracking-[-0.02em] md:text-[46px] md:leading-[1.05] md:tracking-[-0.025em]"
+          className="text-[34px] md:mt-2 leading-[1.08] tracking-[-0.02em] md:text-[46px] md:leading-[1.05] md:tracking-[-0.025em]"
           style={{ color: 'var(--text)', textWrap: 'pretty' }}
         >
           {title}
         </h1>
         {subtitle && (
-          <p className="mt-2 text-[13.5px] md:text-[14.5px]" style={{ color: 'var(--text-2)' }}>{subtitle}</p>
+          <p className="mt-2 text-[14px] md:text-[15px]" style={{ color: 'var(--text-2)' }}>{subtitle}</p>
         )}
       </div>
-      {action && <div className="flex flex-wrap items-center gap-[10px]">{action}</div>}
+      {/* Mobile: actions stretch full width under the title, as in the design's mobile screens. */}
+      {action && <div className="flex w-full flex-wrap items-center gap-[10px] md:w-auto [&>*]:flex-1 [&>*]:justify-center md:[&>*]:flex-none">{action}</div>}
     </header>
   )
 }

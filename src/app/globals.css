@@ -49,7 +49,7 @@
 
 :root {
   /* ============================================================
-     CATATUANG — Buku Kas design system
+     PENNYLOG — Buku Kas design system
      Warm paper ground · deep-green ink · serif headings, mono figures
      ============================================================ */
 
@@ -63,11 +63,12 @@
   --text: #18241e;
   --text-2: #45514a;
   --text-muted: #646b64;
-  --text-dim: #6f766f;
+  --text-dim: #5f665f;
 
   --divider: #ddd7c9;
   --border-hairline: #e3ddd0;
   --border-dashed: #cfc8b8;
+  --border-input: #9a927f; /* 3:1 against the paper, for form-field outlines */
 
   /* Primary (green) and brand ink */
   --accent: #2e7650;
@@ -89,6 +90,7 @@
   --data-green: #2e7650;
   --data-purple: #7f4a74;
   --data-amber: #a8741f;
+  --data-orange: #b0632a;
   --data-teal: #2f7f80;
   --data-ink: #18241e;
 
@@ -120,7 +122,7 @@
   --destructive-foreground: #fffdf8;
 
   --border: var(--divider);
-  --input: var(--divider);
+  --input: var(--border-input);
   --ring: var(--brand);
 
   --radius: 10px;
@@ -215,7 +217,7 @@ select:focus-visible {
 @layer components {
   .label-caps {
     font-family: var(--font-mono, ui-monospace), ui-monospace, 'Courier New', monospace;
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 500;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -245,7 +247,7 @@ select:focus-visible {
     padding: 0 9px;
     border-radius: 999px;
     font-family: var(--font-mono, ui-monospace), ui-monospace, 'Courier New', monospace;
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -283,7 +285,7 @@ select:focus-visible {
     font-family: var(--font-mono, ui-monospace), ui-monospace, 'Courier New', monospace;
     font-weight: 500;
     color: var(--text-muted);
-    font-size: 10.5px;
+    font-size: 11px;
     padding: 10px 8px;
     border-bottom: 1px solid var(--divider);
     background: transparent;

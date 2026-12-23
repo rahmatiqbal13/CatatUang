@@ -24,7 +24,7 @@ const mono = IBM_Plex_Mono({
 })
 
 export const metadata: Metadata = {
-  title: 'CatatUang — Buku Kas Direktorat',
+  title: 'PennyLog — Buku Kas Direktorat',
   description: 'Buku kas digital: dana masuk, pengeluaran, peminjaman, dan bukti uang di satu tempat.',
 }
 

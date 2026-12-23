@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, Pencil, Trash2, Printer, Search, Store, X, Loader2 } from 'lucide-react'
+import { Plus, Pencil, Trash2, Printer, Store, X, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import { handleSupabaseError } from '@/lib/error-handler'
@@ -11,6 +11,9 @@ import { METODE_BAYAR, SATUAN, generateNomorNota, subtotalItems } from '@/lib/no
 import { useUserProfile } from '@/hooks/use-user-profile'
 import type { Nota, NotaItem, Toko } from '@/lib/types'
 import { Topbar, BarButton } from '@/components/layout/Topbar'
+import { LedgerRow, RowAction, FilterTabs, SearchPill, LedgerSummary } from '@/components/ui/LedgerRow'
+import { usePagination, CompactPagination } from '@/hooks/use-pagination'
+import { categoryColor } from '@/lib/tokens'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -21,7 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 type Props = { notaList: Nota[]; tokoList: Toko[] }
 
 const todayIso = () => localIsoDate()
-const labelCls = 'mb-[7px] block text-[12.5px] font-semibold'
+const labelCls = 'mb-2 block text-[13px] font-semibold'
 
 type ItemDraft = { nama: string; satuan: string; qty: string; harga: string }
 type NotaForm = {
@@ -63,6 +66,8 @@ export function NotaClient({ notaList, tokoList }: Props) {
       .some(v => v.toLowerCase().includes(q))
   })
   const totalFiltered = filtered.reduce((s, n) => s + Number(n.total), 0)
+  const { currentPage, totalPages, paginatedData, goToPage, totalItems, startIndex, endIndex } =
+    usePagination({ data: filtered, itemsPerPage: 8 })
 
   async function openAdd() {
     setEditTarget(null)
@@ -157,7 +162,7 @@ export function NotaClient({ notaList, tokoList }: Props) {
       <Topbar
         crumb="Toko / Nota"
         title="Nota"
-        subtitle={`${notaList.length} nota · ${tokoList.length} toko`}
+        subtitle="Nota belanja dari toko dan rekanan"
         action={
           <>
             <BarButton variant="outline" onClick={() => setOpenToko(true)}>
@@ -182,103 +187,64 @@ export function NotaClient({ notaList, tokoList }: Props) {
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-[10px]">
-              {[{ id: 'all' as const, nama: 'Semua toko' }, ...tokoList].map(t => {
-                const active = filterToko === t.id
-                return (
-                  <button
-                    key={t.id}
-                    onClick={() => setFilterToko(t.id)}
-                    className="inline-flex min-h-[38px] items-center rounded-full px-[14px] py-2 text-[13px] font-semibold whitespace-nowrap"
-                    style={{
-                      background: active ? 'var(--accent-100)' : 'transparent',
-                      color: active ? 'var(--brand)' : 'var(--text)',
-                      border: active ? '1px solid #9DBBA8' : '1px solid var(--border-dashed)',
-                    }}
-                  >
-                    {t.nama}
-                  </button>
-                )
-              })}
-              <span className="flex-[1_1_0]" />
-              <div
-                className="flex h-[42px] max-w-[320px] flex-[1_1_220px] items-center gap-2 rounded-full px-[14px] focus-within:border-[var(--brand)]"
-                style={{ border: '1px solid var(--divider)', background: 'var(--surface)' }}
-              >
-                <Search className="h-4 w-4 shrink-0" style={{ color: 'var(--text-muted)' }} />
-                <input
-                  className="flex-1 bg-transparent text-[14px] outline-none"
-                  placeholder="Cari nomor, kasir, item"
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                />
-              </div>
+              <FilterTabs
+                tabs={[
+                  { id: 'all', label: 'Semua', count: notaList.length },
+                  ...tokoList.map(t => ({ id: String(t.id), label: t.nama, count: notaList.filter(n => n.toko_id === t.id).length })),
+                ]}
+                active={String(filterToko)}
+                onChange={id => setFilterToko(id === 'all' ? 'all' : Number(id))}
+              />
+              <span className="hidden flex-[1_1_0] md:block" />
+              <SearchPill value={search} onChange={setSearch} placeholder="Cari nomor, kasir, item" />
             </div>
-            <div className="label-caps -mt-2 text-[11.5px] tracking-[.12em]" style={{ color: 'var(--text-muted)' }}>
-              {filtered.length} nota · {formatRupiah(totalFiltered)}
-            </div>
+            <LedgerSummary>
+              {filtered.length} nota · {tokoList.length} toko · {formatRupiah(totalFiltered)}
+            </LedgerSummary>
 
-            <section className="card-shell px-6 py-1">
-              {filtered.length === 0 ? (
-                <div className="serif py-10 text-center text-[19px] italic" style={{ color: 'var(--text-2)' }}>
-                  {notaList.length ? 'Tidak ada nota yang cocok.' : 'Belum ada nota.'}
+            {filtered.length === 0 ? (
+              <div className="card-shell serif py-10 text-center text-[19px] italic" style={{ color: 'var(--text-2)' }}>
+                {notaList.length ? 'Tidak ada nota yang cocok.' : 'Belum ada nota.'}
+              </div>
+            ) : (
+              <div>
+                <div className="flex flex-col gap-2">
+                  {paginatedData.map(n => {
+                    const toko = tokoById.get(n.toko_id)
+                    const names = n.items.map(i => i.nama)
+                    return (
+                      <LedgerRow
+                        key={n.id}
+                        date={n.tanggal}
+                        title={names.length ? names.slice(0, 2).join(', ') + (names.length > 2 ? ` +${names.length - 2} item` : '') : n.nomor}
+                        dotColor={categoryColor(toko?.nama ?? '')}
+                        meta={<>{toko?.nama ?? '—'} · <span className="cu-mono">{n.nomor}</span> · {n.metode}{n.kasir ? ` · Kasir ${n.kasir}` : ''}</>}
+                        amount={formatRupiah(Number(n.total))}
+                        actions={
+                          <>
+                            <RowAction label={`Cetak ${n.nomor}`} onClick={() => window.open(`/cetak/nota/${n.id}`, '_blank', 'noopener')}>
+                              <Printer className="h-3.5 w-3.5" aria-hidden />
+                            </RowAction>
+                            <RowAction label={`Edit ${n.nomor}`} onClick={() => openEdit(n)}>
+                              <Pencil className="h-3.5 w-3.5" aria-hidden />
+                            </RowAction>
+                            <RowAction label={`Hapus ${n.nomor}`} tone="danger" onClick={() => setDelTarget(n)}>
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                            </RowAction>
+                          </>
+                        }
+                      />
+                    )
+                  })}
                 </div>
-              ) : (
-                filtered.map(n => {
-                  const d = new Date(n.tanggal)
-                  const toko = tokoById.get(n.toko_id)
-                  return (
-                    <div key={n.id} className="row-rule flex flex-wrap items-center gap-x-4 gap-y-[10px] py-4 last:border-b-0">
-                      <div className="w-[42px] shrink-0 text-center">
-                        <div className="serif text-[24px] leading-none">{d.getDate()}</div>
-                        <div className="cu-mono mt-[3px] text-[10px] tracking-[.1em] uppercase" style={{ color: 'var(--text-muted)' }}>
-                          {d.toLocaleDateString('id-ID', { month: 'short' }).replace('.', '')}
-                        </div>
-                      </div>
-                      <div className="min-w-0 flex-[1_1_200px]">
-                        <div className="flex flex-wrap items-baseline gap-2">
-                          <span className="cu-mono text-[13px] font-semibold">{n.nomor}</span>
-                        </div>
-                        <div className="mt-1 text-[12.5px]" style={{ color: 'var(--text-muted)' }}>
-                          {toko?.nama ?? '—'} · {n.items.length} item · {n.metode}{n.kasir ? ` · Kasir ${n.kasir}` : ''}
-                        </div>
-                      </div>
-                      <span className="cu-mono ml-auto min-w-[130px] text-right text-[15px] font-semibold whitespace-nowrap">
-                        {formatRupiah(Number(n.total))}
-                      </span>
-                      <div className="flex items-center gap-[6px]">
-                        <a
-                          href={`/cetak/nota/${n.id}`}
-                          target="_blank"
-                          rel="noopener"
-                          className="inline-flex h-[34px] items-center gap-[6px] rounded-full px-3 text-[13px] font-semibold"
-                          style={{ background: 'var(--accent-100)', color: 'var(--accent-fg)' }}
-                        >
-                          <Printer className="h-4 w-4" /> Cetak
-                        </a>
-                        <button
-                          onClick={() => openEdit(n)}
-                          className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-[var(--surface-2)]"
-                          style={{ color: 'var(--text-muted)' }}
-                          title="Edit"
-                          aria-label={`Edit ${n.nomor}`}
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          onClick={() => setDelTarget(n)}
-                          className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-[var(--danger-soft)]"
-                          style={{ color: 'var(--text-muted)' }}
-                          title="Hapus"
-                          aria-label={`Hapus ${n.nomor}`}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  )
-                })
-              )}
-            </section>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-1">
+                  <span className="text-[12px] whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
+                    Menampilkan {startIndex + 1}–{Math.min(endIndex, totalItems)} dari {totalItems} nota
+                  </span>
+                  <CompactPagination currentPage={currentPage} totalPages={totalPages} onPageChange={goToPage} />
+                </div>
+              </div>
+            )}
           </>
         )}
       </div>
@@ -484,19 +450,19 @@ function TokoDialog({
           <div className="flex flex-col gap-4">
             <div>
               <Label className={labelCls} style={{ color: 'var(--text-2)' }}>Nama toko *</Label>
-              <Input value={editing.form.nama} onChange={set('nama')} placeholder="cth: Kantin Kolam USC" className="text-[14px]" />
+              <Input value={editing.form.nama} onChange={set('nama')} placeholder="cth: Kantin Kolam USC" />
             </div>
             <div>
               <Label className={labelCls} style={{ color: 'var(--text-2)' }}>Alamat</Label>
-              <Textarea value={editing.form.alamat} onChange={set('alamat')} rows={2} className="text-[14px]" />
+              <Textarea value={editing.form.alamat} onChange={set('alamat')} rows={2} />
             </div>
             <div>
               <Label className={labelCls} style={{ color: 'var(--text-2)' }}>Telepon / WhatsApp</Label>
-              <Input value={editing.form.telepon} onChange={set('telepon')} className="text-[14px]" />
+              <Input value={editing.form.telepon} onChange={set('telepon')} />
             </div>
             <div>
               <Label className={labelCls} style={{ color: 'var(--text-2)' }}>Catatan kaki nota</Label>
-              <Input value={editing.form.catatan_kaki} onChange={set('catatan_kaki')} className="text-[14px]" />
+              <Input value={editing.form.catatan_kaki} onChange={set('catatan_kaki')} />
             </div>
           </div>
         ) : (

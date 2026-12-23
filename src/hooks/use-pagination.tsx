@@ -311,3 +311,39 @@ export function SimplePagination({
     </div>
   )
 }
+
+/**
+ * Compact pager for card footers: "‹ 1 / 15 ›".
+ */
+export function CompactPagination({
+  currentPage,
+  totalPages,
+  onPageChange,
+}: Pick<PaginationControlsProps, 'currentPage' | 'totalPages' | 'onPageChange'>) {
+  const btn = 'flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--surface-2)] disabled:pointer-events-none'
+  return (
+    <nav aria-label="Halaman" className="flex items-center gap-1" style={{ color: 'var(--text-2)' }}>
+      <button
+        type="button"
+        className={btn}
+        onClick={() => onPageChange(currentPage - 1)}
+        disabled={currentPage === 1}
+        aria-label="Halaman sebelumnya"
+      >
+        <ChevronLeft className="h-4 w-4" aria-hidden />
+      </button>
+      <span className="cu-mono px-1 text-[12px]" aria-live="polite">
+        {currentPage} / {totalPages}
+      </span>
+      <button
+        type="button"
+        className={btn}
+        onClick={() => onPageChange(currentPage + 1)}
+        disabled={currentPage === totalPages}
+        aria-label="Halaman berikutnya"
+      >
+        <ChevronRight className="h-4 w-4" aria-hidden />
+      </button>
+    </nav>
+  )
+}

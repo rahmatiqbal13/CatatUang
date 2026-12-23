@@ -11,7 +11,7 @@ import { Topbar, BarButton } from '@/components/layout/Topbar'
 import { TableWrap, Th, Td } from '@/components/ui/TableWrap'
 import { StatusBadge, SolidBadge } from '@/components/ui/StatusBadge'
 import { ProgressBar } from '@/components/ui/ProgressBar'
-import { autoGrid, categoryColor, sumberColor, formatCompact, pct, palette } from '@/lib/tokens'
+import { autoGrid, categoryColor, sumberColor, formatCompact, pct } from '@/lib/tokens'
 
 const PDFExportButton = dynamic(() => import('./PDFExportButton'), { ssr: false })
 
@@ -40,7 +40,7 @@ function monthKey(tanggal: string) {
 
 function monthLabel(key: string) {
   const [y, m] = key.split('-').map(Number)
-  return new Intl.DateTimeFormat('id-ID', { month: 'short', year: '2-digit' }).format(new Date(y, m - 1, 1))
+  return new Intl.DateTimeFormat('id-ID', { month: 'short' }).format(new Date(y, m - 1, 1))
 }
 
 export function LaporanClient({ danaList, pengeluaranList, settingsMap, initialDanaFilter, bukuNama }: Props) {
@@ -100,16 +100,14 @@ export function LaporanClient({ danaList, pengeluaranList, settingsMap, initialD
     }
   })
 
-  // Monthly "Dana Masuk vs Pengeluaran" — reuses danaScope (respects the dana
-  // filter) and the approved subset of filteredPengeluaran (respects status +
-  // date-range filters); no new Supabase calls.
-  const danaInRange = danaScope.filter(d => (!filterDari || d.tanggal >= filterDari) && (!filterSampai || d.tanggal <= filterSampai))
-  const monthlyMasuk = new Map<string, number>()
-  danaInRange.forEach(d => monthlyMasuk.set(monthKey(d.tanggal), (monthlyMasuk.get(monthKey(d.tanggal)) || 0) + Number(d.jumlah)))
+  // Monthly approved spending ("Belanja per bulan") — the approved subset of
+  // filteredPengeluaran, so it follows the dana, status and date filters.
   const monthlyKeluar = new Map<string, number>()
   approved.forEach(p => monthlyKeluar.set(monthKey(p.tanggal), (monthlyKeluar.get(monthKey(p.tanggal)) || 0) + Number(p.jumlah)))
-  const months = Array.from(new Set([...monthlyMasuk.keys(), ...monthlyKeluar.keys()])).sort()
-  const maxMonthly = Math.max(1, ...months.map(m => Math.max(monthlyMasuk.get(m) || 0, monthlyKeluar.get(m) || 0)))
+  const keluarMonths = Array.from(monthlyKeluar.keys()).sort()
+  const maxKeluar = Math.max(1, ...monthlyKeluar.values())
+  const rataBulanan = keluarMonths.length ? totalKeluar / keluarMonths.length : 0
+  const bulanTertinggi = [...monthlyKeluar].sort((a, b) => b[1] - a[1])[0]
 
   const periodeLabel = filterDari || filterSampai
     ? `${filterDari ? formatTanggal(filterDari) : 'Awal'} – ${filterSampai ? formatTanggal(filterSampai) : 'Sekarang'}`
@@ -122,9 +120,9 @@ export function LaporanClient({ danaList, pengeluaranList, settingsMap, initialD
       <Topbar
         crumb={`${bukuNama} / Laporan`}
         title="Laporan"
-        subtitle={`Periode ${periodeLabel}`}
+        subtitle={`Realisasi anggaran ${bukuNama} · ${periodeLabel}`}
         action={
-          <div className="flex items-center gap-2">
+          <>
             <ExcelExportDropdown
               danaList={danaList}
               pengeluaranList={filteredPengeluaran}
@@ -142,7 +140,7 @@ export function LaporanClient({ danaList, pengeluaranList, settingsMap, initialD
               totalPending={totalPending}
               sisaSaldo={sisaSaldo}
             />
-          </div>
+          </>
         }
       />
 
@@ -213,64 +211,66 @@ export function LaporanClient({ danaList, pengeluaranList, settingsMap, initialD
         </div>
 
         {/* KPI strip */}
-        <div style={autoGrid(220)}>
-          {[
-            { label: 'Total Dana', value: fmtCompact(totalDana), full: formatRupiah(totalDana), color: palette.ink },
-            { label: 'Realisasi', value: fmtCompact(totalKeluar), full: formatRupiah(totalKeluar), color: palette.red },
-            { label: 'Sisa Saldo', value: fmtCompact(sisaSaldo), full: formatRupiah(sisaSaldo), color: palette.green },
-            { label: 'Pending', value: fmtCompact(totalPending), full: formatRupiah(totalPending), color: palette.amber },
-          ].map(kpi => (
-            <div key={kpi.label} className="rounded-[16px] border px-5 py-[18px]" style={{ background: 'var(--surface)', borderColor: 'var(--divider)' }}>
-              <div className="label-caps" style={{ color: 'var(--text-muted)' }}>{kpi.label}</div>
-              <div className="mt-[6px] whitespace-nowrap serif text-[30px] tracking-[-0.02em]" style={{ color: kpi.color }}>
-                {kpi.value}
-              </div>
-              <div className="mt-[2px] whitespace-nowrap text-[11px]" style={{ color: 'var(--text-dim)' }}>
-                {kpi.full}
-              </div>
+        <div className="grid gap-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="card-shell px-6 py-[22px]">
+            <div className="label-caps" style={{ color: 'var(--text-muted)' }}>Realisasi belanja</div>
+            <div className="serif mt-2 text-[44px] leading-none tracking-[-0.02em] whitespace-nowrap md:text-[48px]">
+              {formatRupiah(totalKeluar)}
             </div>
-          ))}
-        </div>
-
-        {/* Dana Masuk vs Pengeluaran */}
-        <div className="card-shell px-6 py-[22px]">
-          <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <h2 className="text-[26px]">Arus kas bulanan</h2>
-            <div className="flex gap-4 text-[12.5px]" style={{ color: 'var(--text-2)' }}>
-              <span className="flex items-center gap-[6px]"><span aria-hidden className="h-[10px] w-[10px] rounded-[3px]" style={{ background: 'var(--accent)' }} />Masuk</span>
-              <span className="flex items-center gap-[6px]"><span aria-hidden className="h-[10px] w-[10px] rounded-[3px]" style={{ background: 'var(--keluar)' }} />Keluar</span>
+            <div className="mt-3 text-[14px]" style={{ color: 'var(--text-2)' }}>
+              {pct(totalKeluar, totalDana).toString().replace('.', ',')}% dari dana masuk {formatRupiah(totalDana)}
             </div>
           </div>
-          {months.length === 0 ? (
+          <div className="card-shell px-6 py-[22px]">
+            <div className="label-caps" style={{ color: 'var(--text-muted)' }}>Sisa saldo</div>
+            <div className="cu-mono mt-2 text-[22px] font-semibold whitespace-nowrap" style={{ color: sisaSaldo < 0 ? 'var(--danger)' : 'var(--text)' }}>
+              {formatRupiah(sisaSaldo)}
+            </div>
+            <div className="mt-2 text-[13px]" style={{ color: 'var(--text-muted)' }}>
+              {totalPending > 0 ? `${formatRupiah(totalPending)} menunggu persetujuan` : 'Tidak ada yang menunggu persetujuan'}
+            </div>
+          </div>
+          <div className="card-shell px-6 py-[22px]">
+            <div className="label-caps" style={{ color: 'var(--text-muted)' }}>Rata-rata per bulan</div>
+            <div className="cu-mono mt-2 text-[22px] font-semibold whitespace-nowrap">
+              {formatRupiah(rataBulanan)}
+            </div>
+            <div className="mt-2 text-[13px]" style={{ color: 'var(--text-muted)' }}>
+              {bulanTertinggi ? `Tertinggi ${monthLabel(bulanTertinggi[0])}: Rp ${fmtCompact(bulanTertinggi[1])}` : 'Belum ada belanja'}
+            </div>
+          </div>
+        </div>
+
+        {/* Belanja per bulan */}
+        <div className="card-shell px-6 py-[22px]">
+          <h2 className="text-[26px]">Belanja per bulan</h2>
+          <p className="mt-1 text-[13px]" style={{ color: 'var(--text-muted)' }}>
+            Pengeluaran disetujui, dalam juta rupiah · {periodeLabel}
+          </p>
+          {keluarMonths.length === 0 ? (
             <p className="py-[26px] text-center text-[13px]" style={{ color: 'var(--text-muted)' }}>
               Tidak ada data untuk periode ini
             </p>
           ) : (
-            <>
-              <div className="mt-[22px] flex items-end" style={{ height: 262 }}>
-                {months.map(m => {
-                  const masuk = monthlyMasuk.get(m) || 0
-                  const keluar = monthlyKeluar.get(m) || 0
-                  return (
-                    <div key={m} className="flex flex-1 flex-col items-center justify-end" style={{ height: '100%' }}>
-                      <div className="flex min-h-0 w-full flex-1 items-end justify-center border-b px-[5px]" style={{ gap: 3, borderColor: 'var(--text)' }}>
-                        <div
-                          className="w-[42%] max-w-[22px] rounded-t-[3px]"
-                          style={{ height: `${(masuk / maxMonthly) * 100}%`, background: 'var(--accent)', minHeight: masuk > 0 ? 2 : 0, transition: 'height .6s cubic-bezier(.2,.8,.2,1)' }}
-                          title={`Masuk: ${formatRupiah(masuk)}`}
-                        />
-                        <div
-                          className="w-[42%] max-w-[22px] rounded-t-[3px]"
-                          style={{ height: `${(keluar / maxMonthly) * 100}%`, background: 'var(--keluar)', minHeight: keluar > 0 ? 2 : 0, transition: 'height .6s cubic-bezier(.2,.8,.2,1)' }}
-                          title={`Keluar: ${formatRupiah(keluar)}`}
-                        />
-                      </div>
-                      <div className="cu-mono mt-2 whitespace-nowrap text-[11px]" style={{ color: 'var(--text-muted)' }}>{monthLabel(m)}</div>
+            <div className="mt-[22px] flex items-end gap-3" style={{ height: 220 }}>
+              {keluarMonths.map((m, i) => {
+                const keluar = monthlyKeluar.get(m) || 0
+                const last = i === keluarMonths.length - 1
+                return (
+                  <div key={m} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2">
+                    <div className={`cu-mono text-[12px] whitespace-nowrap ${last ? 'font-bold' : ''}`} style={{ color: last ? 'var(--text)' : 'var(--text-2)' }}>
+                      {(keluar / 1e6).toFixed(1).replace('.', ',')}
                     </div>
-                  )
-                })}
-              </div>
-            </>
+                    <div
+                      className="w-full rounded-t-[3px]"
+                      style={{ height: `${(keluar / maxKeluar) * 72}%`, background: last ? 'var(--accent-fg)' : 'var(--accent)', minHeight: keluar > 0 ? 2 : 0, transition: 'height .6s cubic-bezier(.2,.8,.2,1)' }}
+                      title={`${monthLabel(m)}: ${formatRupiah(keluar)}`}
+                    />
+                    <div className={`text-[12px] whitespace-nowrap ${last ? 'font-bold' : ''}`} style={{ color: 'var(--text-2)' }}>{monthLabel(m)}</div>
+                  </div>
+                )
+              })}
+            </div>
           )}
         </div>
 

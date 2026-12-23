@@ -74,7 +74,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     .slice(0, 6)
 
   const namaDirektorat = (namaSetting?.value as string | undefined) || 'Keuangan Direktorat'
-  const twoCol = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 400px), 1fr))', gap: 24, alignItems: 'start' } as const
+  const twoCol = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 400px), 1fr))', gap: 24, alignItems: 'stretch' } as const
 
   return (
     <div className="animate-fade-in">

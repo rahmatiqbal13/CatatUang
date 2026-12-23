@@ -7,7 +7,7 @@ export function Logo() {
           <path d="M5 4h14M5 9h14M5 14h9M5 19h6" />
         </svg>
       </span>
-      <span className="serif text-[24px] italic tracking-[-0.01em]" style={{ color: 'var(--text)' }}>CatatUang</span>
+      <span className="serif text-[24px] italic tracking-[-0.01em]" style={{ color: 'var(--text)' }}>PennyLog</span>
     </>
   )
 }
